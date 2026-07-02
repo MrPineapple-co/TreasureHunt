@@ -1,0 +1,128 @@
+import { useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import { getLocation } from '@/lib/routeHelpers';
+import { puzzles } from '@/data/route.config';
+import { isCorrectAnswer } from '@/lib/answer';
+import { haptics } from '@/lib/haptics';
+import { playUnlockChime } from '@/lib/sound';
+import { useProgressStore } from '@/store/progressStore';
+import { Button } from '@/components/Button';
+import { Texture } from '@/components/Texture';
+import { puzzleRegistry } from './registry';
+
+export function PuzzleHost() {
+  const { locationId } = useParams<{ locationId: string }>();
+  const navigate = useNavigate();
+  const solveLocation = useProgressStore((s) => s.solveLocation);
+
+  const [hintIndex, setHintIndex] = useState(0);
+  const [wrong, setWrong] = useState(false);
+  const [solved, setSolved] = useState(false);
+
+  const location = locationId ? getLocation(locationId) : undefined;
+  const puzzle = location ? puzzles.find((p) => p.id === location.puzzleId) : undefined;
+
+  if (!location || !puzzle) {
+    return (
+      <div className="flex h-full items-center justify-center bg-parchment-100 p-8 text-center">
+        <p className="text-ink-600">Unknown location or puzzle.</p>
+      </div>
+    );
+  }
+
+  const PuzzleComponent = puzzleRegistry[puzzle.type];
+
+  function handleSubmit(value: string) {
+    if (isCorrectAnswer(value, puzzle!.answer)) {
+      haptics.unlock();
+      playUnlockChime();
+      setSolved(true);
+      void solveLocation(location!.id);
+    } else {
+      haptics.error();
+      setWrong(true);
+      setTimeout(() => setWrong(false), 500);
+    }
+  }
+
+  return (
+    <div className="relative flex h-full flex-col overflow-y-auto bg-parchment-100">
+      <Texture />
+
+      <header className="safe-top z-10 flex items-center gap-3 px-4 py-3">
+        <button
+          onClick={() => navigate('/map')}
+          aria-label="Back to map"
+          className="flex h-10 w-10 items-center justify-center rounded-full bg-parchment-50 shadow-card"
+        >
+          <span className="text-ink-700">←</span>
+        </button>
+        <h1 className="font-display text-xl text-ink-900">{location.name}</h1>
+      </header>
+
+      <motion.main
+        animate={wrong ? { x: [0, -10, 10, -8, 8, 0] } : {}}
+        transition={{ duration: 0.4 }}
+        className="z-10 flex-1 space-y-6 px-6 pb-10"
+      >
+        <p className="text-center text-lg italic text-ink-700">{puzzle.prompt}</p>
+
+        <PuzzleComponent puzzle={puzzle} onSubmit={handleSubmit} />
+
+        {wrong && <p className="text-center text-sm text-oxblood-600">Not quite. Try again.</p>}
+
+        <div className="space-y-2 border-t border-ink-400/20 pt-4">
+          {puzzle.hints.slice(0, hintIndex).map((hint, i) => (
+            <motion.p
+              key={i}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="rounded-md bg-gold-300/20 px-3 py-2 text-sm text-ink-700"
+            >
+              {hint}
+            </motion.p>
+          ))}
+          {hintIndex < puzzle.hints.length && (
+            <button
+              onClick={() => setHintIndex((i) => i + 1)}
+              className="text-xs uppercase tracking-widest text-oxblood-600 underline underline-offset-2"
+            >
+              {hintIndex === 0 ? 'Need a hint?' : 'Another hint'}
+            </button>
+          )}
+        </div>
+      </motion.main>
+
+      <AnimatePresence>
+        {solved && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-ink-900/90 px-8 text-center"
+          >
+            <motion.img
+              src="/assets/brand/wax-seal.svg"
+              alt=""
+              width={88}
+              height={88}
+              initial={{ scale: 0, rotate: -20 }}
+              animate={{ scale: 1, rotate: 0 }}
+              transition={{ type: 'spring', stiffness: 220, damping: 14 }}
+            />
+            <h2 className="font-display text-3xl text-parchment-50">Restored</h2>
+            {location.letter && (
+              <p className="font-display text-xl text-gold-300">
+                Elixir letter earned: <span className="tracking-widest">{location.letter}</span>
+              </p>
+            )}
+            <Button variant="secondary" onClick={() => navigate('/map')}>
+              Continue
+            </Button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}

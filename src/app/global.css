@@ -1,0 +1,72 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    @apply bg-parchment-100 text-ink-800 font-body antialiased overscroll-none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-display;
+  }
+
+  /* Full-bleed app shell; no browser chrome look, no scrollbars on the map screen. */
+  #root {
+    @apply overflow-hidden;
+  }
+}
+
+@layer utilities {
+  .paper-grain {
+    background-image: url('/assets/textures/paper-grain.png');
+    background-repeat: repeat;
+    background-size: 320px;
+    mix-blend-mode: multiply;
+    opacity: 0.5;
+  }
+
+  .vignette {
+    background-image: url('/assets/textures/vignette.png');
+    background-repeat: no-repeat;
+    background-size: cover;
+  }
+
+  .glass-panel {
+    background-color: theme('colors.overlay.glass');
+    backdrop-filter: blur(16px) saturate(140%);
+    -webkit-backdrop-filter: blur(16px) saturate(140%);
+  }
+
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .safe-top {
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

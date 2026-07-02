@@ -1,0 +1,14 @@
+<svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="waxBrand" cx="35%" cy="30%" r="75%">
+      <stop offset="0%" stop-color="#a8483f"/>
+      <stop offset="100%" stop-color="#59211c"/>
+    </radialGradient>
+  </defs>
+  <circle cx="60" cy="64" r="8" fill="#1c130b" opacity="0.2"/>
+  <circle cx="60" cy="60" r="48" fill="url(#waxBrand)"/>
+  <circle cx="60" cy="60" r="48" fill="none" stroke="#3a2e21" stroke-width="2"/>
+  <circle cx="60" cy="60" r="38" fill="none" stroke="#d4af5a" stroke-width="1.5" opacity="0.7"/>
+  <path d="M60 34c-13 9-24 9-24 9s4 17 24 39c20-22 24-39 24-39s-11 0-24-9Z" fill="#e8cd8a"/>
+  <text x="60" y="66" text-anchor="middle" font-family="Georgia, serif" font-size="20" fill="#59211c">BT</text>
+</svg>

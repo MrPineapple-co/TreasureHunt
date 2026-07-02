@@ -1,0 +1,12 @@
+<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <rect width="512" height="512" fill="#2b1d12"/>
+  <defs>
+    <radialGradient id="waxMask" cx="35%" cy="30%" r="75%">
+      <stop offset="0%" stop-color="#a8483f"/>
+      <stop offset="100%" stop-color="#59211c"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="256" r="140" fill="url(#waxMask)"/>
+  <path d="M256 168c-38 27-73 27-73 27s12 52 73 119c61-67 73-119 73-119s-35 0-73-27Z" fill="#e8cd8a"/>
+  <text x="256" y="276" text-anchor="middle" font-family="Georgia, serif" font-size="60" fill="#59211c">BT</text>
+</svg>
