@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom';
 import { AnimatePresence } from 'framer-motion';
 import { HUD } from '@/components/HUD';
 import { Texture } from '@/components/Texture';
+import { Dock } from '@/components/Dock';
 import { useProgressStore } from '@/store/progressStore';
 import { resolveTeamRoute, getCurrentTarget, getRestoredLocations } from '@/lib/routeHelpers';
 import type { Location } from '@/data/route.config';
@@ -109,6 +110,9 @@ export function MapScreen() {
           />
         )}
       </AnimatePresence>
+
+      {/* Hidden while the sheet or nav panel occupy the same bottom-of-screen real estate. */}
+      {!selected && !navigatingTo && <Dock />}
     </div>
   );
 }

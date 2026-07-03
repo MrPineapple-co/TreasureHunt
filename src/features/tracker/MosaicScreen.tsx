@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useProgressStore } from '@/store/progressStore';
 import { Texture } from '@/components/Texture';
+import { Dock } from '@/components/Dock';
 import { Mosaic } from './Mosaic';
 
 export function MosaicScreen() {
@@ -13,7 +14,7 @@ export function MosaicScreen() {
 
   return (
     <div className="relative flex h-full flex-col items-center justify-center gap-6 bg-parchment-100 px-6">
-      <Texture />
+      <Texture grain={false} />
 
       <button
         onClick={() => navigate('/map')}
@@ -53,6 +54,8 @@ export function MosaicScreen() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {!fullscreen && <Dock />}
     </div>
   );
 }

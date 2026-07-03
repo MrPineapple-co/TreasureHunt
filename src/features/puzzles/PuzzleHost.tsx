@@ -111,7 +111,7 @@ export function PuzzleHost() {
               animate={{ scale: 1, rotate: 0 }}
               transition={{ type: 'spring', stiffness: 220, damping: 14 }}
             />
-            <h2 className="font-display text-3xl text-parchment-50">Restored</h2>
+            <h2 className="text-gold-shine-dark font-display text-3xl">Restored</h2>
             {location.letter && (
               <p className="font-display text-xl text-gold-300">
                 Elixir letter earned: <span className="tracking-widest">{location.letter}</span>

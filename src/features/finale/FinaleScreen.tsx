@@ -34,7 +34,7 @@ export function FinaleScreen() {
 
       {ready ? (
         <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="z-10 w-full max-w-sm space-y-6">
-          <h1 className="font-display text-3xl text-parchment-50">The Elixir</h1>
+          <h1 className="text-gold-shine-dark font-display text-3xl">The Elixir</h1>
           <p className="text-sm text-parchment-100/70">
             Eight tiles restored. Six letters found. Unscramble them.
           </p>

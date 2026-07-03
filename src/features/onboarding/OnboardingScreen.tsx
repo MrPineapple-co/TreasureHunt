@@ -43,7 +43,7 @@ export function OnboardingScreen() {
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.1, duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-        className="z-10 text-center font-display text-3xl leading-tight text-ink-900"
+        className="text-gold-shine-light z-10 text-center font-display text-3xl leading-tight"
       >
         The Burning Truth
       </motion.h1>

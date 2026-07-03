@@ -23,7 +23,7 @@ export function EndingScreen() {
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.15 }}
-        className="z-10 font-display text-3xl text-parchment-50"
+        className="text-gold-shine-dark z-10 font-display text-3xl"
       >
         The Truth Is Out
       </motion.h1>

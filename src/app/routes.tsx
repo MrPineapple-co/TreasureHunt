@@ -5,6 +5,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 // pulls in) only downloads when the player actually navigates there.
 const OnboardingScreen = lazy(() => import('@/features/onboarding/OnboardingScreen').then((m) => ({ default: m.OnboardingScreen })));
 const MapScreen = lazy(() => import('@/features/map/MapScreen').then((m) => ({ default: m.MapScreen })));
+const JournalScreen = lazy(() => import('@/features/journal/JournalScreen').then((m) => ({ default: m.JournalScreen })));
 const PuzzleHost = lazy(() => import('@/features/puzzles/PuzzleHost').then((m) => ({ default: m.PuzzleHost })));
 const MosaicScreen = lazy(() => import('@/features/tracker/MosaicScreen').then((m) => ({ default: m.MosaicScreen })));
 const ElixirScreen = lazy(() => import('@/features/tracker/ElixirScreen').then((m) => ({ default: m.ElixirScreen })));
@@ -23,6 +24,7 @@ export function AppRoutes() {
         <Route path="/" element={<Navigate to="/onboarding" replace />} />
         <Route path="/onboarding" element={<OnboardingScreen />} />
         <Route path="/map" element={<MapScreen />} />
+        <Route path="/journal" element={<JournalScreen />} />
         <Route path="/puzzle/:locationId" element={<PuzzleHost />} />
         <Route path="/tracker/mosaic" element={<MosaicScreen />} />
         <Route path="/tracker/elixir" element={<ElixirScreen />} />

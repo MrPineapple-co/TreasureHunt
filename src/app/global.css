@@ -61,6 +61,34 @@
   .safe-top {
     padding-top: env(safe-area-inset-top, 0px);
   }
+
+  /* Gold-leaf "shiny" heading treatment — Leo's Fortune-style storybook
+     titles: a metallic gradient fill with a bright catch-light near the
+     top and a dark engraved edge, instead of flat ink. Used sparingly on
+     hero moments (onboarding title, unlock reveal, endings), not every
+     screen heading — those stay high-contrast ink for scannability.
+     Two variants: -dark for gold-on-ink (finale/reveal/ending screens),
+     -light for gold-on-parchment (onboarding), which needs a deeper,
+     more saturated gradient plus a thin ink stroke to stay legible
+     against a pale background instead of washing out. */
+  .text-gold-shine-dark {
+    background-image: linear-gradient(180deg, #fbeec2 0%, #e8cd8a 22%, #d4af5a 45%, #a3782f 75%, #d4af5a 100%);
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 1px 1px rgba(255, 255, 255, 0.25)) drop-shadow(0 2px 3px rgba(28, 19, 11, 0.5));
+  }
+
+  .text-gold-shine-light {
+    background-image: linear-gradient(180deg, #fff6dd 0%, #d4af5a 30%, #8f6e2c 60%, #b8913e 85%, #6b5220 100%);
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    -webkit-text-stroke: 0.4px rgba(43, 29, 18, 0.45);
+    filter: drop-shadow(0 1px 1px rgba(255, 255, 255, 0.5)) drop-shadow(0 2px 2px rgba(43, 29, 18, 0.25));
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

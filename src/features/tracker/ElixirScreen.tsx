@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { useProgressStore } from '@/store/progressStore';
 import { Texture } from '@/components/Texture';
+import { Dock } from '@/components/Dock';
 import { Elixir } from './Elixir';
 
 export function ElixirScreen() {
@@ -28,6 +29,8 @@ export function ElixirScreen() {
       <div className="z-10">
         <Elixir collectedLetters={collectedLetters} />
       </div>
+
+      <Dock />
     </div>
   );
 }
