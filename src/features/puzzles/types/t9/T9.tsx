@@ -1,73 +1,69 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/Button';
-import { lettersForDigit, nextLetterForDigit, T9_KEYPAD } from '@/lib/t9';
 import type { PuzzleComponentProps } from '../../registry';
 
-const KEYPAD_LAYOUT = [
-  ['1', '2', '3'],
-  ['4', '5', '6'],
-  ['7', '8', '9'],
-  ['*', '0', '#'],
-];
+const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
-/** Old phone-booth keypad: press a digit repeatedly to cycle its letters, spelling out the decoded word. */
-export function T9({ puzzle, onSubmit }: PuzzleComponentProps) {
-  const digits = (puzzle.data.digits as string) ?? '';
-  const [letters, setLetters] = useState<(string | undefined)[]>(() => Array(digits.length).fill(undefined));
-  const [focused, setFocused] = useState(0);
+/**
+ * The decoding itself happens physically on-site — the team stands at the
+ * phone booth and works the number out on its real T9 dial pad. All the
+ * app needs to do is take the word they landed on, letter by letter,
+ * rather than handing them a free-text field.
+ */
+export function T9({ onSubmit }: PuzzleComponentProps) {
+  const [letters, setLetters] = useState<string[]>([]);
 
-  const complete = letters.every(Boolean);
+  function pressLetter(letter: string) {
+    setLetters((prev) => [...prev, letter]);
+  }
 
-  function pressDigit(digit: string) {
-    if (!T9_KEYPAD[digit]) return; // 1, *, # are inert on this puzzle
-    if (digits[focused] !== digit) return; // must match the slot's own digit, like a real handset
-
-    // Deliberately no auto-advance: this slot stays focused so repeated
-    // presses keep cycling its letters (G -> H -> I -> G...). Tap another
-    // slot to move on — one consistent rule, no special-cased first press.
-    setLetters((prev) => {
-      const next = [...prev];
-      next[focused] = nextLetterForDigit(digit, next[focused]);
-      return next;
-    });
+  function backspace() {
+    setLetters((prev) => prev.slice(0, -1));
   }
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap justify-center gap-1.5">
-        {digits.split('').map((digit, i) => (
-          <button
+      <div className="flex min-h-[2.75rem] flex-wrap justify-center gap-1.5 border-b-2 border-ink-400/30 pb-3">
+        {letters.length === 0 && <p className="text-sm text-ink-400">Spell out what the dial pad gave you.</p>}
+        {letters.map((letter, i) => (
+          <motion.span
             key={i}
-            type="button"
-            onClick={() => setFocused(i)}
-            className="flex h-11 w-8 flex-col items-center justify-end border-b-2 pb-1 font-display text-xl"
-            style={{ borderColor: i === focused ? '#712c26' : '#7a624866' }}
+            initial={{ opacity: 0, y: -6, scale: 0.7 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ type: 'spring', stiffness: 400, damping: 22 }}
+            className="font-display text-2xl text-ink-900"
           >
-            <span className="text-ink-900">{letters[i] ?? ''}</span>
-            <span className="text-[9px] text-ink-400">{digit}</span>
-          </button>
+            {letter}
+          </motion.span>
         ))}
       </div>
 
-      <p className="text-center text-xs text-ink-500">Tap a slot to select it, then press its key — press again to cycle to the next letter.</p>
-
-      <div className="mx-auto grid w-56 grid-cols-3 gap-2">
-        {KEYPAD_LAYOUT.flat().map((key) => (
+      <div className="mx-auto grid max-w-xs grid-cols-7 gap-1.5">
+        {ALPHABET.map((letter) => (
           <motion.button
-            key={key}
+            key={letter}
             type="button"
-            whileTap={{ scale: 0.92 }}
-            onClick={() => pressDigit(key)}
-            className="flex h-14 flex-col items-center justify-center rounded-md bg-ink-800 text-parchment-100 shadow-card"
+            whileTap={{ scale: 0.9 }}
+            onClick={() => pressLetter(letter)}
+            className="flex h-9 items-center justify-center rounded-sm bg-ink-800 font-display text-sm text-parchment-100 shadow-card"
           >
-            <span className="font-display text-lg">{key}</span>
-            <span className="text-[9px] tracking-widest text-parchment-100/70">{lettersForDigit(key)}</span>
+            {letter}
           </motion.button>
         ))}
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.9 }}
+          onClick={backspace}
+          disabled={letters.length === 0}
+          aria-label="Backspace"
+          className="col-span-2 flex h-9 items-center justify-center rounded-sm bg-ink-700 text-parchment-100 shadow-card disabled:opacity-30"
+        >
+          ⌫
+        </motion.button>
       </div>
 
-      <Button variant="primary" fullWidth disabled={!complete} onClick={() => onSubmit(letters.join(''))}>
+      <Button variant="primary" fullWidth disabled={letters.length === 0} onClick={() => onSubmit(letters.join(''))}>
         Submit
       </Button>
     </div>

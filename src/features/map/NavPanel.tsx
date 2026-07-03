@@ -8,14 +8,20 @@ interface NavPanelProps {
   origin: LatLng | null;
   destination: LatLng;
   destinationName: string;
+  /** Reopens the location's info sheet (name/blurb/actions). */
+  onOpenDetails: () => void;
+  /** Cancels navigation and hides this panel. */
+  onClose: () => void;
 }
 
 /**
  * Draws an in-app walking route to the target on the themed map (default),
  * with distance/ETA, plus an "Open in Maps" deep-link fallback that hands
- * off to the device's native maps app.
+ * off to the device's native maps app. Deliberately NOT wrapped in the
+ * modal Sheet — it's a slim floating card so the map stays fully visible
+ * and draggable while the player is actually walking.
  */
-export function NavPanel({ origin, destination, destinationName }: NavPanelProps) {
+export function NavPanel({ origin, destination, destinationName, onOpenDetails, onClose }: NavPanelProps) {
   const map = useMap();
   const routesLibrary = useMapsLibrary('routes');
   const rendererRef = useRef<google.maps.DirectionsRenderer | null>(null);
@@ -73,7 +79,15 @@ export function NavPanel({ origin, destination, destinationName }: NavPanelProps
       transition={{ type: 'spring', stiffness: 280, damping: 28 }}
       className="glass-panel safe-bottom fixed inset-x-3 bottom-3 z-30 rounded-md px-4 py-3 shadow-raised"
     >
-      <div className="flex items-center justify-between gap-3">
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Stop navigating"
+        className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full text-ink-500"
+      >
+        ✕
+      </button>
+      <button type="button" onClick={onOpenDetails} className="flex w-full items-center justify-between gap-3 pr-6 text-left">
         <div>
           <p className="text-xs uppercase tracking-widest text-ink-500">Walking to</p>
           <p className="font-display text-base text-ink-900">{destinationName}</p>
@@ -88,7 +102,7 @@ export function NavPanel({ origin, destination, destinationName }: NavPanelProps
             <p className="text-xs text-ink-500">Locating…</p>
           )}
         </div>
-      </div>
+      </button>
       <a
         href={googleMapsDirectionsUrl(destination)}
         target="_blank"

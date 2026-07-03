@@ -17,24 +17,27 @@ export const colors = {
   },
   ink: {
     // sepia/umber text + line-work
-    400: '#7a6248',
-    500: '#5c4a35',
+    400: '#6b5539',
+    500: '#4f3d29', // secondary text/captions — darkened from the original 5c4a35 for better contrast on parchment
     600: '#4a3b2a',
     700: '#3a2e21',
     800: '#2b1d12', // near-black heading ink
     900: '#1c130b',
   },
   oxblood: {
+    300: '#c06d5f', // gradient highlight
     400: '#a8483f',
     500: '#8c3a32',
     600: '#712c26', // primary accent / danger / seal wax
     700: '#59211c',
+    800: '#421812', // gradient depth
   },
   gold: {
     300: '#e8cd8a',
     400: '#d4af5a', // antique-gold accent, CTAs, tile borders
     500: '#b8913e',
     600: '#8f6e2c',
+    700: '#6b5220', // gradient depth
   },
   teal: {
     400: '#6b9a95',
@@ -86,10 +89,13 @@ export const borderRadius = {
 // Warm, low-contrast shadows (sepia-tinted, not pure black) for a tactile,
 // physical-paper feel rather than a flat material-design look.
 export const boxShadow = {
-  card: '0 2px 8px rgba(43, 29, 18, 0.12), 0 1px 2px rgba(43, 29, 18, 0.08)',
-  raised: '0 8px 24px rgba(43, 29, 18, 0.22), 0 2px 6px rgba(43, 29, 18, 0.14)',
-  sheet: '0 -8px 32px rgba(28, 19, 11, 0.28)',
+  card: '0 2px 8px rgba(43, 29, 18, 0.16), 0 1px 2px rgba(43, 29, 18, 0.1)',
+  raised: '0 8px 24px rgba(43, 29, 18, 0.28), 0 2px 6px rgba(43, 29, 18, 0.18)',
+  sheet: '0 -8px 32px rgba(28, 19, 11, 0.3)',
   seal: '0 1px 3px rgba(28, 19, 11, 0.35), inset 0 1px 1px rgba(255, 255, 255, 0.15)',
+  // Embossed/glossy "old rustic shine": a bright top inset catching the
+  // light plus a soft dark base, used on buttons and chips for tactility.
+  shine: 'inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -2px 3px rgba(0, 0, 0, 0.25), 0 3px 10px rgba(28, 19, 11, 0.3)',
 } as const;
 
 export const motion = {

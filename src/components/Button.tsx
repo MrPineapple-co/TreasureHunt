@@ -10,9 +10,11 @@ interface ButtonProps extends Omit<HTMLMotionProps<'button'>, 'className'> {
 }
 
 const variantStyles: Record<Variant, string> = {
-  primary: 'bg-oxblood-600 text-parchment-50 shadow-raised',
-  secondary: 'bg-gold-400 text-ink-900 shadow-card',
-  ghost: 'bg-transparent text-ink-700 border border-ink-400/40',
+  primary:
+    'bg-gradient-to-b from-oxblood-400 via-oxblood-600 to-oxblood-800 text-parchment-50 shadow-shine border border-oxblood-800/60 [text-shadow:0_1px_1px_rgba(0,0,0,0.3)]',
+  secondary:
+    'bg-gradient-to-b from-gold-300 via-gold-400 to-gold-600 text-ink-900 shadow-shine border border-gold-700/50 [text-shadow:0_1px_0_rgba(255,255,255,0.35)]',
+  ghost: 'bg-parchment-50/40 text-ink-800 border border-ink-500/50',
 };
 
 export function Button({ variant = 'primary', children, fullWidth, disabled, ...props }: ButtonProps) {

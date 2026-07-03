@@ -21,7 +21,8 @@
   h1,
   h2,
   h3 {
-    @apply font-display;
+    @apply font-display text-ink-900;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4), 0 1px 2px rgba(43, 29, 18, 0.12);
   }
 
   /* Full-bleed app shell; no browser chrome look, no scrollbars on the map screen. */
@@ -49,6 +50,8 @@
     background-color: theme('colors.overlay.glass');
     backdrop-filter: blur(16px) saturate(140%);
     -webkit-backdrop-filter: blur(16px) saturate(140%);
+    border: 1px solid rgba(212, 175, 90, 0.3);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
   }
 
   .safe-bottom {

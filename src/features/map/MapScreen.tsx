@@ -6,6 +6,7 @@ import { Texture } from '@/components/Texture';
 import { useProgressStore } from '@/store/progressStore';
 import { resolveTeamRoute, getCurrentTarget, getRestoredLocations } from '@/lib/routeHelpers';
 import type { Location } from '@/data/route.config';
+import { sealOptions } from '@/features/onboarding/seals';
 import { MapProvider } from './MapProvider';
 import { ThemedMap } from './ThemedMap';
 import { PlayerMarker } from './PlayerMarker';
@@ -20,10 +21,12 @@ const TOTAL_LETTERS = 6;
 
 export function MapScreen() {
   const navigate = useNavigate();
-  const { teamId, solvedLocationIds, cleanTileIndexes, collectedLetters } = useProgressStore();
+  const { teamId, sealId, solvedLocationIds, cleanTileIndexes, collectedLetters } = useProgressStore();
   const [selected, setSelected] = useState<Location | null>(null);
-  const [navigating, setNavigating] = useState(false);
+  const [navigatingTo, setNavigatingTo] = useState<Location | null>(null);
   const playerPosition = usePlayerLocation();
+
+  const seal = sealOptions.find((s) => s.id === sealId) ?? sealOptions[0];
 
   const route = useMemo(() => (teamId ? resolveTeamRoute(teamId) : null), [teamId]);
   const target = useMemo(
@@ -38,8 +41,13 @@ export function MapScreen() {
   if (!teamId) return <Navigate to="/onboarding" replace />;
 
   function openLocation(location: Location) {
-    setNavigating(false);
     setSelected(location);
+  }
+
+  function handleNavigate() {
+    if (!selected) return;
+    setNavigatingTo(selected);
+    setSelected(null); // close the sheet so the map + route are visible
   }
 
   function handleArrive() {
@@ -58,14 +66,23 @@ export function MapScreen() {
           {playerPosition && <PlayerMarker position={playerPosition} />}
 
           {restored.map((location) => (
-            <LocationMarker key={location.id} location={location} state="restored" onClick={openLocation} />
+            <LocationMarker key={location.id} location={location} state="restored" onClick={openLocation} sealColor={seal.color} />
           ))}
 
-          {target && <LocationMarker key={target.id} location={target} state="current" onClick={openLocation} />}
+          {target && <LocationMarker key={target.id} location={target} state="current" onClick={openLocation} sealColor={seal.color} />}
 
-          {navigating && selected && (
-            <NavPanel origin={playerPosition} destination={selected.coords} destinationName={selected.name} />
-          )}
+          {/* NavPanel must stay a descendant of <Map> — it uses useMap()/useMapsLibrary() from context. */}
+          <AnimatePresence>
+            {!selected && navigatingTo && (
+              <NavPanel
+                origin={playerPosition}
+                destination={navigatingTo.coords}
+                destinationName={navigatingTo.name}
+                onOpenDetails={() => setSelected(navigatingTo)}
+                onClose={() => setNavigatingTo(null)}
+              />
+            )}
+          </AnimatePresence>
         </ThemedMap>
       </MapProvider>
 
@@ -86,13 +103,9 @@ export function MapScreen() {
           <LocationSheet
             location={selected}
             mode={selected.id === target?.id ? 'active' : 'restored'}
-            onClose={() => {
-              setSelected(null);
-              setNavigating(false);
-            }}
-            onNavigate={() => setNavigating(true)}
+            onClose={() => setSelected(null)}
+            onNavigate={handleNavigate}
             onArrive={handleArrive}
-            navigating={navigating}
           />
         )}
       </AnimatePresence>

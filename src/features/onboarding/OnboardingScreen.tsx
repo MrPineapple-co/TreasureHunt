@@ -85,6 +85,15 @@ export function OnboardingScreen() {
         <Button variant="primary" fullWidth disabled={!canSubmit || submitting} onClick={handleBegin}>
           {submitting ? 'Sealing…' : 'Begin the Hunt'}
         </Button>
+
+        {import.meta.env.DEV && (
+          <button
+            onClick={() => navigate('/dev')}
+            className="mx-auto block text-xs uppercase tracking-widest text-ink-400 underline underline-offset-2"
+          >
+            Dev test mode
+          </button>
+        )}
       </motion.div>
     </div>
   );

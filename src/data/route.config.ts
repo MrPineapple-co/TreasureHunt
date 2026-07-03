@@ -18,6 +18,18 @@
  *
  * All puzzle answers are compared case- and whitespace-insensitively (see
  * lib/answer.ts), so "grand hotel" and "GRAND HOTEL" both work.
+ *
+ * HOW TO GET COORDS FOR A REAL LOCATION:
+ *   1. Open the place in Google Maps (search it, or right-click the exact
+ *      spot on the map).
+ *   2. Right-click the pin (or the exact spot) and choose the top entry —
+ *      it's the lat/lng, e.g. "54.283784, -0.401123". Clicking it copies it.
+ *      (On mobile: long-press the spot, then tap the coordinates that pop
+ *      up at the bottom to copy them.)
+ *   3. Paste the two numbers into a location's `coords` below as
+ *      `{ lat: 54.283784, lng: -0.401123 }` — first number is lat, second
+ *      is lng. A shared Maps link like `.../@54.283,-0.401,17z` or one
+ *      with `?q=54.283,-0.401` also has them embedded if that's easier.
  * =============================================================================
  */
 
@@ -111,14 +123,18 @@ export const puzzles: Puzzle[] = [
   {
     id: 'phone-puzzle',
     type: 't9',
-    prompt: 'The receiver still holds a number, pressed into the dust. Decode where it rings.',
+    // Decoding happens physically on-site: the booth's real dial pad has a
+    // number scratched into it, and the team works out the word by cycling
+    // through each digit's letters on the actual handset (G=4 R=7 A=2 N=6
+    // D=3 H=4 O=6 T=8 E=3 L=5 -> "4726346835" -> GRANDHOTEL). The app only
+    // needs the resulting word — see types/t9/T9.tsx's A-Z letter grid.
+    prompt: 'The receiver still holds a number, pressed into the dust. Work the dial pad and decode where it rings.',
     data: {
-      // T9 digits for GRANDHOTEL (G=4 R=7 A=2 N=6 D=3 H=4 O=6 T=8 E=3 L=5).
-      digits: '4726346835',
+      digits: '4726346835', // TODO: real content — the number actually scratched into the real booth's keypad
     },
     answer: 'GRANDHOTEL',
     hints: [
-      'Each digit hides 3-4 letters — press a key repeatedly to cycle through them, like an old phone.',
+      'An old handset spells letters through its digits — press a key repeatedly to cycle G, H, I... like texting on a brick phone.',
       'The word starts with G.',
       'It\'s the name of your next stop, two words squashed into one: GRAND HOTEL.',
     ],

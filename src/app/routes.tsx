@@ -10,6 +10,7 @@ const MosaicScreen = lazy(() => import('@/features/tracker/MosaicScreen').then((
 const ElixirScreen = lazy(() => import('@/features/tracker/ElixirScreen').then((m) => ({ default: m.ElixirScreen })));
 const FinaleScreen = lazy(() => import('@/features/finale/FinaleScreen').then((m) => ({ default: m.FinaleScreen })));
 const EndingScreen = lazy(() => import('@/features/finale/EndingScreen').then((m) => ({ default: m.EndingScreen })));
+const DevScreen = lazy(() => import('@/features/dev/DevScreen').then((m) => ({ default: m.DevScreen })));
 
 function RouteFallback() {
   return <div className="flex h-full items-center justify-center bg-parchment-100" />;
@@ -27,6 +28,8 @@ export function AppRoutes() {
         <Route path="/tracker/elixir" element={<ElixirScreen />} />
         <Route path="/finale" element={<FinaleScreen />} />
         <Route path="/ending" element={<EndingScreen />} />
+        {/* Dev-only puzzle jump list — guarded so it doesn't exist as a route in production builds. */}
+        {import.meta.env.DEV && <Route path="/dev" element={<DevScreen />} />}
         <Route path="*" element={<Navigate to="/onboarding" replace />} />
       </Routes>
     </Suspense>

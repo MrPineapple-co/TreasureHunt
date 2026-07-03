@@ -1,17 +1,15 @@
+import { useMemo } from 'react';
 import { Marker } from '@vis.gl/react-google-maps';
 import type { Location } from '@/data/route.config';
-import type { SealState } from '@/components/SealIcon';
+import { buildSealMarkerDataUrl, type SealMarkerVariant } from '@/lib/sealMarker';
 
 interface LocationMarkerProps {
   location: Location;
-  state: Exclude<SealState, 'locked'>; // locked markers are never rendered — see MapScreen
+  state: SealMarkerVariant;
   onClick: (location: Location) => void;
+  /** The team's chosen seal color (from onboarding) — markers are tinted to match. */
+  sealColor: string;
 }
-
-const SEAL_SRC: Record<Exclude<SealState, 'locked'>, string> = {
-  current: '/assets/markers/seal-current.svg',
-  restored: '/assets/markers/seal-restored.svg',
-};
 
 /**
  * Classic google.maps.Marker rather than AdvancedMarker: AdvancedMarker
@@ -19,16 +17,17 @@ const SEAL_SRC: Record<Exclude<SealState, 'locked'>, string> = {
  * ignore our inline data/mapStyle.ts JSON — which the brief calls for
  * instead. Marker works with inline styles and needs no extra GCP setup.
  */
-export function LocationMarker({ location, state, onClick }: LocationMarkerProps) {
-  const size = state === 'current' ? 48 : 36;
+export function LocationMarker({ location, state, onClick, sealColor }: LocationMarkerProps) {
+  const size = state === 'current' ? 50 : 38;
+  const iconUrl = useMemo(() => buildSealMarkerDataUrl(sealColor, state), [sealColor, state]);
 
   return (
     <Marker
       position={location.coords}
       icon={{
-        url: SEAL_SRC[state],
+        url: iconUrl,
         scaledSize: new google.maps.Size(size, size),
-        anchor: new google.maps.Point(size / 2, size / 2),
+        anchor: new google.maps.Point(size / 2, size / 2 + 4),
       }}
       animation={state === 'current' ? google.maps.Animation.BOUNCE : undefined}
       zIndex={state === 'current' ? 20 : 5}

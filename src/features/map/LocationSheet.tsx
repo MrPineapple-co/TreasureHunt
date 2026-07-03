@@ -9,10 +9,9 @@ interface LocationSheetProps {
   onClose: () => void;
   onNavigate: () => void;
   onArrive: () => void;
-  navigating: boolean;
 }
 
-export function LocationSheet({ location, mode, onClose, onNavigate, onArrive, navigating }: LocationSheetProps) {
+export function LocationSheet({ location, mode, onClose, onNavigate, onArrive }: LocationSheetProps) {
   return (
     <Sheet open={location !== null} onClose={onClose}>
       {location && (
@@ -29,7 +28,7 @@ export function LocationSheet({ location, mode, onClose, onNavigate, onArrive, n
           {mode === 'active' && (
             <div className="flex gap-3">
               <Button variant="ghost" fullWidth onClick={onNavigate}>
-                {navigating ? 'Navigating…' : 'Navigate'}
+                Navigate
               </Button>
               <Button variant="primary" fullWidth onClick={onArrive}>
                 I&rsquo;m here — start
