@@ -95,7 +95,7 @@ export const puzzles: Puzzle[] = [
     type: 'jigsaw',
     prompt: 'The vestry window was shattered in the fire. Piece it back together, brass by brass.',
     data: {
-      image: '/assets/puzzles/stained-glass.jpg', // TODO: real content
+      image: '/assets/puzzles/ChurchPuzzle.jpg',
       gridSize: 3,
     },
     answer: 'reassembled',
@@ -224,7 +224,7 @@ export const locations: Location[] = [
     id: 'station',
     name: 'The Longest Bench',
     blurb: 'Mara: "A century of arrivals and farewells, carved into one unbroken seat."',
-    coords: { lat: 54.279700383703386, lng: -0.4055935721961136 }, 
+    coords: { lat: 54.279700383703386, lng: -0.4055935721961136 },
     puzzleId: 'station-puzzle',
     tileIndex: 1,
     letter: 'L',

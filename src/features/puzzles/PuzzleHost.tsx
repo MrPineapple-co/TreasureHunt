@@ -11,6 +11,9 @@ import { Button } from '@/components/Button';
 import { Texture } from '@/components/Texture';
 import { puzzleRegistry } from './registry';
 
+/** Puzzle grain washes out fine image detail — keep it only for puzzles with no picture to read. */
+const IMAGE_PUZZLE_TYPES = new Set(['jigsaw', 'photo', 'tapImage']);
+
 export function PuzzleHost() {
   const { locationId } = useParams<{ locationId: string }>();
   const navigate = useNavigate();
@@ -48,7 +51,7 @@ export function PuzzleHost() {
 
   return (
     <div className="relative flex h-full flex-col overflow-y-auto bg-parchment-100">
-      <Texture />
+      <Texture grain={!IMAGE_PUZZLE_TYPES.has(puzzle.type)} />
 
       <header className="safe-top z-10 flex items-center gap-3 px-4 py-3">
         <button
