@@ -15,20 +15,32 @@ function DevButton({ onClick, children }: { onClick: () => void; children: React
 }
 
 /**
- * Dev-only puzzle/screen jump list — never shown in a production build
- * (guarded by import.meta.env.DEV, which Vite strips along with this
- * whole route at build time). Lets you open any puzzle directly instead
- * of solving the chain in order, plus a few state shortcuts for testing
- * the trackers/finale without playing the whole hunt.
+ * Dev-only screen — never shown in a production build (guarded by
+ * import.meta.env.DEV, which Vite strips along with this whole route at
+ * build time). Progress is server-owned now, so "solve all" submits real
+ * answers for whatever the server says is the team's current stop (one at
+ * a time, in the team's own random order) rather than looping the config
+ * in file order.
  */
 export function DevScreen() {
   const navigate = useNavigate();
   const progress = useProgressStore();
 
+  async function solveCurrentStop() {
+    const { currentStopId, submitAnswer } = useProgressStore.getState();
+    if (!currentStopId || currentStopId === 'spa') return false;
+    const location = locations.find((l) => l.id === currentStopId);
+    const puzzle = location && puzzles.find((p) => p.id === location.puzzleId);
+    if (!location || !puzzle) return false;
+    const result = await submitAnswer(currentStopId, puzzle.answer, puzzle.followUpQuestion?.answer);
+    return result.ok;
+  }
+
   async function fillEverythingButFinale() {
-    for (const location of locations) {
-      if (location.id === 'spa') continue;
-      await progress.solveLocation(location.id);
+    // 7 field stops + the gallery = 8 answer submissions before the spa unlocks.
+    for (let i = 0; i < 8; i++) {
+      const ok = await solveCurrentStop();
+      if (!ok) break;
     }
   }
 
@@ -41,11 +53,17 @@ export function DevScreen() {
         </button>
       </div>
 
+      {!progress.teamId && (
+        <p className="mb-4 rounded-md border border-ink-400/30 bg-parchment-50 p-3 text-sm text-ink-600">
+          No team yet — create or join one from onboarding first.
+        </p>
+      )}
+
       <section className="mb-6 space-y-2 rounded-md border border-ink-400/30 bg-parchment-50 p-3">
         <h2 className="font-display text-lg text-ink-900">Quick actions</h2>
         <div className="flex flex-wrap gap-2">
-          <DevButton onClick={() => progress.reset()}>Reset progress</DevButton>
-          <DevButton onClick={fillEverythingButFinale}>Solve all 8 stops (ready for finale)</DevButton>
+          <DevButton onClick={() => progress.reset()}>Forget this device's team (local only)</DevButton>
+          <DevButton onClick={fillEverythingButFinale}>Solve current stop repeatedly (ready for finale)</DevButton>
           <DevButton onClick={() => navigate('/onboarding')}>Onboarding</DevButton>
           <DevButton onClick={() => navigate('/map')}>Map</DevButton>
           <DevButton onClick={() => navigate('/tracker/mosaic')}>Mosaic</DevButton>
@@ -58,6 +76,7 @@ export function DevScreen() {
       <section className="mb-6 rounded-md border border-ink-400/30 bg-parchment-50 p-3 text-sm">
         <h2 className="mb-2 font-display text-lg text-ink-900">Current state</h2>
         <p>Team: {progress.teamName ?? '—'} ({progress.sealId ?? 'no seal'})</p>
+        <p>Current stop: {progress.currentStopId ?? '—'}</p>
         <p>Solved: {progress.solvedLocationIds.join(', ') || 'none'}</p>
         <p>Clean tiles: {progress.cleanTileIndexes.length}/8</p>
         <p>Letters: {progress.collectedLetters.join('') || 'none'}</p>
@@ -65,10 +84,15 @@ export function DevScreen() {
       </section>
 
       <section className="space-y-2">
-        <h2 className="font-display text-lg text-ink-900">Jump to a puzzle</h2>
+        <h2 className="font-display text-lg text-ink-900">All stops (content preview)</h2>
+        <p className="text-xs text-ink-500">
+          Opens any puzzle to preview it, but the server only accepts an answer for the team's actual current stop
+          above — jumping ahead here won't let you skip.
+        </p>
         {locations.map((location) => {
           const puzzle = puzzles.find((p) => p.id === location.puzzleId);
           const solved = progress.solvedLocationIds.includes(location.id);
+          const current = progress.currentStopId === location.id;
           return (
             <div
               key={location.id}
@@ -77,10 +101,12 @@ export function DevScreen() {
               <div>
                 <p className="font-display text-base text-ink-900">
                   {location.name} {solved && <span className="text-xs text-gold-600">(solved)</span>}
+                  {current && <span className="text-xs text-oxblood-600"> (current)</span>}
                 </p>
                 <p className="text-xs text-ink-500">
-                  type: {puzzle?.type ?? '—'} · answer: {puzzle?.answer ?? '—'} · tile {location.tileIndex} · letter{' '}
-                  {location.letter ?? '—'}
+                  type: {puzzle?.type ?? '—'} · answer: {puzzle?.answer ?? '—'}
+                  {puzzle?.followUpQuestion ? ` · follow-up: ${puzzle.followUpQuestion.answer}` : ''} · tile{' '}
+                  {location.tileIndex} · letter {location.letter ?? '—'}
                 </p>
               </div>
               <DevButton onClick={() => navigate(location.id === 'spa' ? '/finale' : `/puzzle/${location.id}`)}>

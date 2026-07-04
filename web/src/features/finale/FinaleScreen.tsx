@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useProgressStore } from '@/store/progressStore';
 import { huntRoute } from '@/data/route.config';
+import { isFinaleReady } from '@/lib/hunt';
 import { Texture } from '@/components/Texture';
 import { Button } from '@/components/Button';
 import { haptics } from '@/lib/haptics';
@@ -10,13 +11,14 @@ import { Scrambler } from './Scrambler';
 
 export function FinaleScreen() {
   const navigate = useNavigate();
-  const { cleanTileIndexes, collectedLetters, completeFinale } = useProgressStore();
-  const ready = cleanTileIndexes.length === 8 && collectedLetters.length === 6;
+  const { cleanTileIndexes, collectedLetters, submitFinale } = useProgressStore();
+  const ready = isFinaleReady(cleanTileIndexes.length, collectedLetters.length);
 
   async function handleSolved() {
+    const result = await submitFinale();
+    if (!result.ok) return;
     haptics.unlock();
     playUnlockChime();
-    await completeFinale();
     navigate('/ending');
   }
 

@@ -4,24 +4,41 @@ import { motion } from 'framer-motion';
 import { Button } from '@/components/Button';
 import { Texture } from '@/components/Texture';
 import { useProgressStore } from '@/store/progressStore';
-import { slugifyTeamId } from '@/lib/slug';
 import { SealPicker } from './SealPicker';
+
+type Mode = 'create' | 'join';
 
 export function OnboardingScreen() {
   const navigate = useNavigate();
-  const setTeam = useProgressStore((s) => s.setTeam);
-  const [name, setName] = useState('');
+  const createTeam = useProgressStore((s) => s.createTeam);
+  const joinTeam = useProgressStore((s) => s.joinTeam);
+
+  const [mode, setMode] = useState<Mode>('create');
+  const [teamName, setTeamName] = useState('');
+  const [playerName, setPlayerName] = useState('');
+  const [passcode, setPasscode] = useState('');
   const [sealId, setSealId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const canSubmit = name.trim().length >= 2 && sealId !== null;
+  const canSubmit =
+    teamName.trim().length >= 2 &&
+    playerName.trim().length >= 1 &&
+    /^\d{4}$/.test(passcode) &&
+    (mode === 'join' || sealId !== null);
 
   async function handleBegin() {
-    if (!canSubmit || !sealId) return;
+    if (!canSubmit || submitting) return;
     setSubmitting(true);
-    const teamId = slugifyTeamId(name);
-    await setTeam(teamId, name.trim(), sealId);
-    navigate('/map');
+    setError(null);
+    const result =
+      mode === 'create' ? await createTeam(teamName, passcode, sealId!, playerName) : await joinTeam(teamName, passcode, playerName);
+    setSubmitting(false);
+    if (result.ok) {
+      navigate('/map');
+    } else {
+      setError(result.error);
+    }
   }
 
   return (
@@ -51,17 +68,34 @@ export function OnboardingScreen() {
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.18, duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-        className="z-10 mb-10 mt-2 max-w-xs text-center text-base italic text-ink-500"
+        className="z-10 mb-8 mt-2 max-w-xs text-center text-base italic text-ink-500"
       >
         Mara left a letter, a burnt map, and eight pieces of a painting. Someone in this town
         knows why.
       </motion.p>
 
+      <div className="z-10 mb-6 flex rounded-md border border-ink-400/40 bg-parchment-50 p-1 text-sm">
+        <button
+          type="button"
+          onClick={() => setMode('create')}
+          className={`rounded-sm px-4 py-1.5 uppercase tracking-widest transition-colors ${mode === 'create' ? 'bg-oxblood-600 text-parchment-50' : 'text-ink-600'}`}
+        >
+          New team
+        </button>
+        <button
+          type="button"
+          onClick={() => setMode('join')}
+          className={`rounded-sm px-4 py-1.5 uppercase tracking-widest transition-colors ${mode === 'join' ? 'bg-oxblood-600 text-parchment-50' : 'text-ink-600'}`}
+        >
+          Join team
+        </button>
+      </div>
+
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.26, duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-        className="z-10 w-full max-w-sm space-y-8"
+        className="z-10 w-full max-w-sm space-y-6"
       >
         <div>
           <label htmlFor="team-name" className="mb-2 block text-xs uppercase tracking-widest text-ink-500">
@@ -69,21 +103,59 @@ export function OnboardingScreen() {
           </label>
           <input
             id="team-name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
+            value={teamName}
+            onChange={(e) => setTeamName(e.target.value)}
             placeholder="The Restorers"
             maxLength={32}
             className="w-full border-b-2 border-ink-400/50 bg-transparent pb-2 font-display text-2xl text-ink-900 placeholder:text-ink-400/60 focus:border-oxblood-600 focus:outline-none"
           />
         </div>
 
-        <div>
-          <p className="mb-3 text-center text-xs uppercase tracking-widest text-ink-500">Choose your seal</p>
-          <SealPicker selectedId={sealId} onSelect={setSealId} />
+        <div className="flex gap-4">
+          <div className="flex-1">
+            <label htmlFor="player-name" className="mb-2 block text-xs uppercase tracking-widest text-ink-500">
+              Your name
+            </label>
+            <input
+              id="player-name"
+              value={playerName}
+              onChange={(e) => setPlayerName(e.target.value)}
+              placeholder="Alex"
+              maxLength={24}
+              className="w-full border-b-2 border-ink-400/50 bg-transparent pb-2 font-display text-xl text-ink-900 placeholder:text-ink-400/60 focus:border-oxblood-600 focus:outline-none"
+            />
+          </div>
+          <div className="w-28">
+            <label htmlFor="passcode" className="mb-2 block text-xs uppercase tracking-widest text-ink-500">
+              Passcode
+            </label>
+            <input
+              id="passcode"
+              inputMode="numeric"
+              value={passcode}
+              onChange={(e) => setPasscode(e.target.value.replace(/\D/g, '').slice(0, 4))}
+              placeholder="0000"
+              className="w-full border-b-2 border-ink-400/50 bg-transparent pb-2 text-center font-display text-xl tracking-[0.3em] text-ink-900 placeholder:text-ink-400/60 focus:border-oxblood-600 focus:outline-none"
+            />
+          </div>
         </div>
 
+        {mode === 'create' && (
+          <div>
+            <p className="mb-3 text-center text-xs uppercase tracking-widest text-ink-500">Choose your seal</p>
+            <SealPicker selectedId={sealId} onSelect={setSealId} />
+          </div>
+        )}
+        {mode === 'join' && (
+          <p className="text-center text-xs text-ink-500">
+            Ask whoever started your team for the team name and 4-digit passcode — your seal color comes from them.
+          </p>
+        )}
+
+        {error && <p className="text-center text-sm text-oxblood-600">{error}</p>}
+
         <Button variant="primary" fullWidth disabled={!canSubmit || submitting} onClick={handleBegin}>
-          {submitting ? 'Sealing…' : 'Begin the Hunt'}
+          {submitting ? 'Sealing…' : mode === 'create' ? 'Begin the Hunt' : 'Join the Hunt'}
         </Button>
 
         {import.meta.env.DEV && (

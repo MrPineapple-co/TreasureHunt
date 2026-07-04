@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Marker } from '@vis.gl/react-google-maps';
 import type { Location } from '@/data/route.config';
-import { buildSealMarkerDataUrl, type SealMarkerVariant } from '@/lib/sealMarker';
+import { buildSealMarkerDataUrl, resolveMarkerColor, type SealMarkerVariant } from '@/lib/sealMarker';
 
 interface LocationMarkerProps {
   location: Location;
@@ -19,7 +19,8 @@ interface LocationMarkerProps {
  */
 export function LocationMarker({ location, state, onClick, sealColor }: LocationMarkerProps) {
   const size = state === 'current' ? 50 : 38;
-  const iconUrl = useMemo(() => buildSealMarkerDataUrl(sealColor, state), [sealColor, state]);
+  const color = resolveMarkerColor(location.id, sealColor);
+  const iconUrl = useMemo(() => buildSealMarkerDataUrl(color, state), [color, state]);
 
   return (
     <Marker

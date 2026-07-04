@@ -36,5 +36,14 @@ export default defineConfig({
   },
   server: {
     port: Number(process.env.PORT) || 5173,
+    proxy: {
+      // Dev only — in production one Fastify process serves both this build and /api.
+      '/api': {
+        // 127.0.0.1, not localhost: Fastify binds 0.0.0.0 (IPv4), but "localhost"
+        // can resolve to ::1 first on some setups and the proxy would ECONNREFUSED.
+        target: `http://127.0.0.1:${process.env.SERVER_PORT || 8787}`,
+        changeOrigin: true,
+      },
+    },
   },
 });

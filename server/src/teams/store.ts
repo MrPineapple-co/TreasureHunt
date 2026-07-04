@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { db } from '../db';
 import { hashPasscode, verifyPasscode } from '../lib/hash';
 import { normalizeAnswer } from '../../../web/src/lib/answer';
-import { FIELD_STOP_IDS, GALLERY_ID, SPA_ID, getLocation, getPuzzleForLocation } from '../huntConfig';
+import { FIELD_STOP_IDS, GALLERY_ID, SPA_ID, deriveCurrentStopId, getLocation, getPuzzleForLocation } from '../huntConfig';
 import { publishTeamState } from './events';
 import type { PlayerRow, TeamRow, TeamState } from './types';
 
@@ -24,22 +24,6 @@ function shuffle<T>(items: T[]): T[] {
   return result;
 }
 
-/** First stop the team hasn't reached yet: unsolved field stops in their order, then gallery, then spa, then done. */
-export function deriveCurrentStopId(
-  fieldOrder: string[],
-  solvedLocationIds: string[],
-  cleanTileIndexes: number[],
-  finaleComplete: boolean,
-): string | null {
-  const nextField = fieldOrder.find((id) => !solvedLocationIds.includes(id));
-  if (nextField) return nextField;
-  if (!solvedLocationIds.includes(GALLERY_ID)) {
-    return cleanTileIndexes.length >= FIELD_STOP_IDS.length ? GALLERY_ID : null;
-  }
-  if (!finaleComplete) return SPA_ID;
-  return null;
-}
-
 function rowToState(row: TeamRow): TeamState {
   const fieldOrder = JSON.parse(row.field_order) as string[];
   const solvedLocationIds = JSON.parse(row.solved_location_ids) as string[];
@@ -52,7 +36,7 @@ function rowToState(row: TeamRow): TeamState {
     teamName: row.name,
     sealId: row.seal_id,
     fieldOrder,
-    currentStopId: deriveCurrentStopId(fieldOrder, solvedLocationIds, cleanTileIndexes, finaleComplete),
+    currentStopId: deriveCurrentStopId(fieldOrder, solvedLocationIds, cleanTileIndexes.length, finaleComplete),
     solvedLocationIds,
     cleanTileIndexes,
     collectedLetters,

@@ -1,8 +1,19 @@
 import { shade } from './color';
+import { GALLERY_ID, SPA_ID } from './hunt';
 
 export type SealMarkerVariant = 'current' | 'restored';
 /** 'locked' markers are never rendered on the map — see MapScreen — but the type still models the concept. */
 export type SealState = SealMarkerVariant | 'locked';
+
+const SILVER_HEX = '#b9c2c9';
+const GOLD_HEX = '#d4af5a';
+
+/** Field stops carry the team's seal color; the gallery and spa are fixed metallic markers regardless of team. */
+export function resolveMarkerColor(locationId: string, teamSealColor: string): string {
+  if (locationId === GALLERY_ID) return SILVER_HEX;
+  if (locationId === SPA_ID) return GOLD_HEX;
+  return teamSealColor;
+}
 
 /**
  * Builds a wax-seal marker icon (data URI) tinted to a team's chosen seal

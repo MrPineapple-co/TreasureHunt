@@ -10,18 +10,23 @@ import { useProgressStore } from '@/store/progressStore';
 import { Button } from '@/components/Button';
 import { Texture } from '@/components/Texture';
 import { puzzleRegistry } from './registry';
+import { AnswerForm } from './types/shared/AnswerForm';
 
 /** Puzzle grain washes out fine image detail — keep it only for puzzles with no picture to read. */
 const IMAGE_PUZZLE_TYPES = new Set(['jigsaw', 'photo', 'tapImage']);
 
+type Stage = 'puzzle' | 'followUp' | 'done';
+
 export function PuzzleHost() {
   const { locationId } = useParams<{ locationId: string }>();
   const navigate = useNavigate();
-  const solveLocation = useProgressStore((s) => s.solveLocation);
+  const submitAnswer = useProgressStore((s) => s.submitAnswer);
 
+  const [stage, setStage] = useState<Stage>('puzzle');
+  const [mainValue, setMainValue] = useState<string | null>(null);
   const [hintIndex, setHintIndex] = useState(0);
   const [wrong, setWrong] = useState(false);
-  const [solved, setSolved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const location = locationId ? getLocation(locationId) : undefined;
   const puzzle = location ? puzzles.find((p) => p.id === location.puzzleId) : undefined;
@@ -36,17 +41,45 @@ export function PuzzleHost() {
 
   const PuzzleComponent = puzzleRegistry[puzzle.type];
 
-  function handleSubmit(value: string) {
-    if (isCorrectAnswer(value, puzzle!.answer)) {
+  function shake() {
+    haptics.error();
+    setWrong(true);
+    setTimeout(() => setWrong(false), 500);
+  }
+
+  async function finish(main: string, followUp?: string) {
+    setError(null);
+    const result = await submitAnswer(location!.id, main, followUp);
+    if (result.ok) {
       haptics.unlock();
       playUnlockChime();
-      setSolved(true);
-      void solveLocation(location!.id);
+      setStage('done');
     } else {
-      haptics.error();
-      setWrong(true);
-      setTimeout(() => setWrong(false), 500);
+      setError(result.error);
+      shake();
     }
+  }
+
+  function handlePuzzleSubmit(value: string) {
+    if (!isCorrectAnswer(value, puzzle!.answer)) {
+      shake();
+      return;
+    }
+    if (puzzle!.followUpQuestion) {
+      setMainValue(value);
+      setStage('followUp');
+      return;
+    }
+    void finish(value);
+  }
+
+  function handleFollowUpSubmit(value: string) {
+    const followUp = puzzle!.followUpQuestion!;
+    if (!isCorrectAnswer(value, followUp.answer)) {
+      shake();
+      return;
+    }
+    void finish(mainValue!, value);
   }
 
   return (
@@ -69,36 +102,48 @@ export function PuzzleHost() {
         transition={{ duration: 0.4 }}
         className="z-10 flex-1 space-y-6 px-6 pb-10"
       >
-        <p className="text-center text-lg italic text-ink-700">{puzzle.prompt}</p>
+        {stage === 'puzzle' && (
+          <>
+            <p className="text-center text-lg italic text-ink-700">{puzzle.prompt}</p>
+            <PuzzleComponent puzzle={puzzle} onSubmit={handlePuzzleSubmit} />
+          </>
+        )}
 
-        <PuzzleComponent puzzle={puzzle} onSubmit={handleSubmit} />
+        {stage === 'followUp' && (
+          <>
+            <p className="text-center text-lg italic text-ink-700">{puzzle.followUpQuestion!.prompt}</p>
+            <AnswerForm onSubmit={handleFollowUpSubmit} />
+          </>
+        )}
 
-        {wrong && <p className="text-center text-sm text-oxblood-600">Not quite. Try again.</p>}
+        {(wrong || error) && <p className="text-center text-sm text-oxblood-600">{error ?? 'Not quite. Try again.'}</p>}
 
-        <div className="space-y-2 border-t border-ink-400/20 pt-4">
-          {puzzle.hints.slice(0, hintIndex).map((hint, i) => (
-            <motion.p
-              key={i}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="rounded-md bg-gold-300/20 px-3 py-2 text-sm text-ink-700"
-            >
-              {hint}
-            </motion.p>
-          ))}
-          {hintIndex < puzzle.hints.length && (
-            <button
-              onClick={() => setHintIndex((i) => i + 1)}
-              className="text-xs uppercase tracking-widest text-oxblood-600 underline underline-offset-2"
-            >
-              {hintIndex === 0 ? 'Need a hint?' : 'Another hint'}
-            </button>
-          )}
-        </div>
+        {stage !== 'done' && (
+          <div className="space-y-2 border-t border-ink-400/20 pt-4">
+            {puzzle.hints.slice(0, hintIndex).map((hint, i) => (
+              <motion.p
+                key={i}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="rounded-md bg-gold-300/20 px-3 py-2 text-sm text-ink-700"
+              >
+                {hint}
+              </motion.p>
+            ))}
+            {hintIndex < puzzle.hints.length && (
+              <button
+                onClick={() => setHintIndex((i) => i + 1)}
+                className="text-xs uppercase tracking-widest text-oxblood-600 underline underline-offset-2"
+              >
+                {hintIndex === 0 ? 'Need a hint?' : 'Another hint'}
+              </button>
+            )}
+          </div>
+        )}
       </motion.main>
 
       <AnimatePresence>
-        {solved && (
+        {stage === 'done' && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}

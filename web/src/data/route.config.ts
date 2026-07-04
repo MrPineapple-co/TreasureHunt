@@ -2,22 +2,29 @@
  * =============================================================================
  * THE EDITABLE CONTENT FILE
  * =============================================================================
- * Everything a non-developer needs to change the hunt — stop order, clue
- * text, puzzle answers, hints, which mosaic tile/letter each stop awards —
- * lives in this one file. Nothing here is hardcoded into a component.
+ * Everything a non-developer needs to change the hunt — clue text, puzzle
+ * answers, hints, which mosaic tile/letter each stop awards — lives in this
+ * one file. Nothing here is hardcoded into a component. The server (see
+ * /server) imports this file directly, so it's the single source of truth
+ * for both the app and the backend.
  *
  * To add or edit a stop:
- *   1. Add/edit an entry in `puzzles` with a unique `id`.
+ *   1. Add/edit an entry in `puzzles` with a unique `id`. Add an optional
+ *      `followUpQuestion` for a text-answer gate shown after the minigame
+ *      (e.g. a detail only visible on-site).
  *   2. Add/edit an entry in `locations` that points at that puzzle via
  *      `puzzleId`, and set its `tileIndex` (0-7, which mosaic tile it
  *      cleans) and optional `letter` (which ELIXIR letter it awards).
- *   3. Chain the reveal order with `unlockedBy`: a location stays hidden on
- *      the map until the location named in `unlockedBy` has been solved.
- *   4. Add the location's `id` to each team's `orderedLocationIds` in
- *      `teams` below, in the order that team should encounter it.
  *
- * All puzzle answers are compared case- and whitespace-insensitively (see
- * lib/answer.ts), so "grand hotel" and "GRAND HOTEL" both work.
+ * Reveal order is no longer chained by hand here: the server assigns each
+ * team its own shuffled order of the 7 field stops (every location except
+ * `gallery` and `spa`) and reveals them one at a time as the team solves
+ * each one. `gallery` unlocks once all 7 field tiles are clean; `spa` (the
+ * finale) unlocks once the gallery is solved. See web/src/lib/hunt.ts.
+ *
+ * All puzzle answers are compared case-, space- and punctuation-
+ * insensitively and ignore a leading "the"/"a" (see lib/answer.ts), so
+ * "The Grand Hotel", "grand hotel" and "GRAND HOTEL" all work.
  *
  * HOW TO GET COORDS FOR A REAL LOCATION:
  *   1. Open the place in Google Maps (search it, or right-click the exact
@@ -44,7 +51,7 @@ export interface Puzzle {
   prompt: string;
   /** Puzzle-specific payload — shape depends on `type`, see features/puzzles/types/*. */
   data: Record<string, unknown>;
-  /** Normalized-compare against the player's input (case/space-insensitive). */
+  /** Normalized-compare against the player's input (case/space/punctuation-insensitive). */
   answer: string;
   /** Escalating hint ladder — vaguest first, most direct last. */
   hints: string[];
@@ -66,25 +73,10 @@ export interface Location {
   tileIndex: number;
   /** ELIXIR letter awarded on solve, if any. Six of the eight stops award one. */
   letter?: string;
-  /** Location id that must be solved before this marker is revealed on the map. Omit for the team's starting stop. */
-  unlockedBy?: string;
-  /**
-   * Extra gate beyond `unlockedBy`: this many mosaic tiles must already be
-   * clean before the marker unlocks. Used by the gallery, which needs the
-   * other 7 field stops done first. Optional — most stops don't need it.
-   */
-  requiresTileCount?: number;
-}
-
-export interface TeamRoute {
-  teamId: string;
-  orderedLocationIds: string[];
-  startIndex: number;
 }
 
 export interface HuntRoute {
   locations: Location[];
-  teams: TeamRoute[];
   /** The word players unscramble from the six collected ELIXIR letters. */
   finalAnswer: string;
 }
@@ -213,7 +205,9 @@ export const puzzles: Puzzle[] = [
 // LOCATIONS
 // -----------------------------------------------------------------------------
 // TODO: real content — all coords below are dummy points scattered around
-// Scarborough town centre, not the real stop locations.
+// Scarborough town centre, not the real stop locations. `gallery` and `spa`
+// are special ids the server treats as the finale gate and the finale
+// itself — see web/src/lib/hunt.ts.
 export const locations: Location[] = [
   {
     id: 'church',
@@ -223,7 +217,6 @@ export const locations: Location[] = [
     puzzleId: 'church-puzzle',
     tileIndex: 0,
     letter: 'E',
-    // No unlockedBy — this is the team's starting stop (see teams below).
   },
   {
     id: 'station',
@@ -233,7 +226,6 @@ export const locations: Location[] = [
     puzzleId: 'station-puzzle',
     tileIndex: 1,
     letter: 'L',
-    unlockedBy: 'church',
   },
   {
     id: 'phone',
@@ -243,7 +235,6 @@ export const locations: Location[] = [
     puzzleId: 'phone-puzzle',
     tileIndex: 2,
     letter: 'I',
-    unlockedBy: 'station',
   },
   {
     id: 'mural',
@@ -253,7 +244,6 @@ export const locations: Location[] = [
     puzzleId: 'mural-puzzle',
     tileIndex: 3,
     letter: 'X',
-    unlockedBy: 'phone',
   },
   {
     id: 'timpson',
@@ -263,7 +253,6 @@ export const locations: Location[] = [
     puzzleId: 'timpson-puzzle',
     tileIndex: 4,
     letter: 'I',
-    unlockedBy: 'mural',
   },
   {
     id: 'library',
@@ -273,7 +262,6 @@ export const locations: Location[] = [
     puzzleId: 'library-puzzle',
     tileIndex: 5,
     letter: 'R',
-    unlockedBy: 'timpson',
   },
   {
     id: 'hotel',
@@ -282,7 +270,6 @@ export const locations: Location[] = [
     coords: { lat: 54.2805720579432, lng: -0.398297965070647 },
     puzzleId: 'hotel-puzzle',
     tileIndex: 6,
-    unlockedBy: 'library',
   },
   {
     id: 'gallery',
@@ -291,8 +278,6 @@ export const locations: Location[] = [
     coords: { lat: 54.27876135317983, lng: -0.4015320715042106 },
     puzzleId: 'gallery-puzzle',
     tileIndex: 7,
-    unlockedBy: 'hotel',
-    requiresTileCount: 7,
   },
   {
     id: 'spa',
@@ -301,30 +286,10 @@ export const locations: Location[] = [
     coords: { lat: 54.2751, lng: -0.3963 },
     puzzleId: 'stub', // Finale uses the Scrambler screen (features/finale), not the puzzle host.
     tileIndex: -1,
-    unlockedBy: 'gallery',
-  },
-];
-
-// -----------------------------------------------------------------------------
-// TEAMS
-// -----------------------------------------------------------------------------
-// Sample teams for testing the loop with more than one party. Real team
-// creation happens at runtime via onboarding; these are seed/demo routes.
-export const teams: TeamRoute[] = [
-  {
-    teamId: 'team-oxblood',
-    orderedLocationIds: ['church', 'station', 'phone', 'mural', 'timpson', 'library', 'hotel', 'gallery', 'spa'],
-    startIndex: 0,
-  },
-  {
-    teamId: 'team-teal',
-    orderedLocationIds: ['church', 'station', 'phone', 'mural', 'timpson', 'library', 'hotel', 'gallery', 'spa'],
-    startIndex: 0,
   },
 ];
 
 export const huntRoute: HuntRoute = {
   locations,
-  teams,
   finalAnswer: 'ELIXIR',
 };

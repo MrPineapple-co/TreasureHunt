@@ -1,69 +1,159 @@
 import { create } from 'zustand';
-import { progressService, emptyProgress, type ProgressState } from '@/services/progressService';
-import { getLocation } from '@/lib/routeHelpers';
+import { teamApi, ApiError, type TeamState } from '@/services/teamApi';
+import { identityStore } from '@/services/identityStore';
 
-interface ProgressStore extends ProgressState {
+export type SubmitResult = { ok: true } | { ok: false; error: string };
+
+interface ProgressStore {
   hydrated: boolean;
+  teamId: string | null;
+  playerId: string | null;
+  playerName: string | null;
+  teamName: string | null;
+  sealId: string | null;
+  currentStopId: string | null;
+  solvedLocationIds: string[];
+  cleanTileIndexes: number[];
+  collectedLetters: string[];
+  finaleComplete: boolean;
+  lastLocation: TeamState['lastLocation'];
+
   hydrate: () => Promise<void>;
-  setTeam: (teamId: string, teamName: string, sealId: string) => Promise<void>;
-  /** Marks a location solved: cleans its tile, awards its letter (if any), persists. */
-  solveLocation: (locationId: string) => Promise<void>;
-  completeFinale: () => Promise<void>;
+  createTeam: (teamName: string, passcode: string, sealId: string, playerName: string) => Promise<SubmitResult>;
+  joinTeam: (teamName: string, passcode: string, playerName: string) => Promise<SubmitResult>;
+  submitAnswer: (locationId: string, answer: string, followUpAnswer?: string) => Promise<SubmitResult>;
+  submitFinale: () => Promise<SubmitResult>;
+  reportLocation: (lat: number, lng: number) => Promise<void>;
   reset: () => Promise<void>;
 }
 
-/** Strips zustand's action methods off the store, leaving only the plain, IndexedDB-cloneable slice. */
-function toProgressState(state: ProgressStore): ProgressState {
-  return {
-    teamId: state.teamId,
-    teamName: state.teamName,
-    sealId: state.sealId,
-    solvedLocationIds: state.solvedLocationIds,
-    cleanTileIndexes: state.cleanTileIndexes,
-    collectedLetters: state.collectedLetters,
-    finaleComplete: state.finaleComplete,
-  };
+const emptyState = {
+  teamId: null as string | null,
+  playerId: null as string | null,
+  playerName: null as string | null,
+  teamName: null as string | null,
+  sealId: null as string | null,
+  currentStopId: null as string | null,
+  solvedLocationIds: [] as string[],
+  cleanTileIndexes: [] as number[],
+  collectedLetters: [] as string[],
+  finaleComplete: false,
+  lastLocation: null as TeamState['lastLocation'],
+};
+
+/** Module-level (not store state) — one live SSE connection per session, torn down on reset. */
+let unsubscribeStream: (() => void) | null = null;
+
+function startStream(teamId: string, playerId: string, apply: (state: TeamState) => void) {
+  unsubscribeStream?.();
+  unsubscribeStream = teamApi.subscribe(teamId, playerId, apply);
 }
 
-export const useProgressStore = create<ProgressStore>((set, get) => ({
-  ...emptyProgress,
-  hydrated: false,
+function stopStream() {
+  unsubscribeStream?.();
+  unsubscribeStream = null;
+}
 
-  hydrate: async () => {
-    const stored = await progressService.load();
-    set({ ...stored, hydrated: true });
-  },
+export const useProgressStore = create<ProgressStore>((set, get) => {
+  function applyState(state: TeamState) {
+    set({
+      teamId: state.teamId,
+      teamName: state.teamName,
+      sealId: state.sealId,
+      currentStopId: state.currentStopId,
+      solvedLocationIds: state.solvedLocationIds,
+      cleanTileIndexes: state.cleanTileIndexes,
+      collectedLetters: state.collectedLetters,
+      finaleComplete: state.finaleComplete,
+      lastLocation: state.lastLocation,
+    });
+  }
 
-  setTeam: async (teamId, teamName, sealId) => {
-    set({ teamId, teamName, sealId });
-    await progressService.save(toProgressState(get()));
-  },
+  return {
+    ...emptyState,
+    hydrated: false,
 
-  solveLocation: async (locationId) => {
-    const state = get();
-    if (state.solvedLocationIds.includes(locationId)) return;
+    hydrate: async () => {
+      const identity = await identityStore.load();
+      if (!identity) {
+        set({ hydrated: true });
+        return;
+      }
+      try {
+        const state = await teamApi.getState(identity.teamId, identity.playerId);
+        set({ playerId: identity.playerId, playerName: identity.playerName });
+        applyState(state);
+        startStream(identity.teamId, identity.playerId, applyState);
+      } catch {
+        await identityStore.clear();
+      }
+      set({ hydrated: true });
+    },
 
-    const location = getLocation(locationId);
-    const cleanTileIndexes =
-      location && location.tileIndex >= 0 && !state.cleanTileIndexes.includes(location.tileIndex)
-        ? [...state.cleanTileIndexes, location.tileIndex]
-        : state.cleanTileIndexes;
-    const collectedLetters =
-      location?.letter && !state.collectedLetters.includes(location.letter)
-        ? [...state.collectedLetters, location.letter]
-        : state.collectedLetters;
+    createTeam: async (teamName, passcode, sealId, playerName) => {
+      try {
+        const { playerId, state } = await teamApi.createTeam(teamName, passcode, sealId, playerName);
+        await identityStore.save({ teamId: state.teamId, playerId, playerName });
+        set({ playerId, playerName });
+        applyState(state);
+        startStream(state.teamId, playerId, applyState);
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err instanceof ApiError ? err.message : 'Could not create team' };
+      }
+    },
 
-    set({ solvedLocationIds: [...state.solvedLocationIds, locationId], cleanTileIndexes, collectedLetters });
-    await progressService.save(toProgressState(get()));
-  },
+    joinTeam: async (teamName, passcode, playerName) => {
+      try {
+        const { playerId, state } = await teamApi.joinTeam(teamName, passcode, playerName);
+        await identityStore.save({ teamId: state.teamId, playerId, playerName });
+        set({ playerId, playerName });
+        applyState(state);
+        startStream(state.teamId, playerId, applyState);
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err instanceof ApiError ? err.message : 'Could not join team' };
+      }
+    },
 
-  completeFinale: async () => {
-    set({ finaleComplete: true });
-    await progressService.save(toProgressState(get()));
-  },
+    submitAnswer: async (locationId, answer, followUpAnswer) => {
+      const { teamId, playerId } = get();
+      if (!teamId || !playerId) return { ok: false, error: 'Not on a team' };
+      try {
+        const state = await teamApi.submitAnswer(teamId, playerId, locationId, answer, followUpAnswer);
+        applyState(state);
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err instanceof ApiError ? err.message : 'Could not submit answer' };
+      }
+    },
 
-  reset: async () => {
-    await progressService.clear();
-    set({ ...emptyProgress, hydrated: true });
-  },
-}));
+    submitFinale: async () => {
+      const { teamId, playerId } = get();
+      if (!teamId || !playerId) return { ok: false, error: 'Not on a team' };
+      try {
+        const state = await teamApi.submitFinale(teamId, playerId);
+        applyState(state);
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err instanceof ApiError ? err.message : 'Could not complete the finale' };
+      }
+    },
+
+    reportLocation: async (lat, lng) => {
+      const { teamId, playerId } = get();
+      if (!teamId || !playerId) return;
+      try {
+        await teamApi.updateLocation(teamId, playerId, lat, lng);
+      } catch {
+        // Best-effort — the organizer monitor just won't see this ping; not worth surfacing to the player.
+      }
+    },
+
+    reset: async () => {
+      stopStream();
+      await identityStore.clear();
+      set({ ...emptyState, hydrated: true });
+    },
+  };
+});

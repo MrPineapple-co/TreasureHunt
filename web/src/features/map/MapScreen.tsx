@@ -5,7 +5,7 @@ import { HUD } from '@/components/HUD';
 import { Texture } from '@/components/Texture';
 import { Dock } from '@/components/Dock';
 import { useProgressStore } from '@/store/progressStore';
-import { resolveTeamRoute, getCurrentTarget, getRestoredLocations } from '@/lib/routeHelpers';
+import { getLocation, getRestoredLocations } from '@/lib/routeHelpers';
 import type { Location } from '@/data/route.config';
 import { sealOptions } from '@/features/onboarding/seals';
 import { MapProvider } from './MapProvider';
@@ -22,22 +22,15 @@ const TOTAL_LETTERS = 6;
 
 export function MapScreen() {
   const navigate = useNavigate();
-  const { teamId, sealId, solvedLocationIds, cleanTileIndexes, collectedLetters } = useProgressStore();
+  const { teamId, sealId, currentStopId, solvedLocationIds, cleanTileIndexes, collectedLetters } = useProgressStore();
   const [selected, setSelected] = useState<Location | null>(null);
   const [navigatingTo, setNavigatingTo] = useState<Location | null>(null);
   const playerPosition = usePlayerLocation();
 
   const seal = sealOptions.find((s) => s.id === sealId) ?? sealOptions[0];
 
-  const route = useMemo(() => (teamId ? resolveTeamRoute(teamId) : null), [teamId]);
-  const target = useMemo(
-    () => (route ? getCurrentTarget(route, solvedLocationIds, cleanTileIndexes.length) : undefined),
-    [route, solvedLocationIds, cleanTileIndexes.length],
-  );
-  const restored = useMemo(
-    () => (route ? getRestoredLocations(route, solvedLocationIds) : []),
-    [route, solvedLocationIds],
-  );
+  const target = useMemo(() => (currentStopId ? getLocation(currentStopId) : undefined), [currentStopId]);
+  const restored = useMemo(() => getRestoredLocations(solvedLocationIds), [solvedLocationIds]);
 
   if (!teamId) return <Navigate to="/onboarding" replace />;
 
