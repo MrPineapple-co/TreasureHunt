@@ -48,6 +48,11 @@ export interface Puzzle {
   answer: string;
   /** Escalating hint ladder — vaguest first, most direct last. */
   hints: string[];
+  /** Optional text-answer gate shown after the minigame is solved (e.g. an on-site-only detail). */
+  followUpQuestion?: {
+    prompt: string;
+    answer: string;
+  };
 }
 
 export interface Location {

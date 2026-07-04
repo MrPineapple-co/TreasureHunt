@@ -1,0 +1,45 @@
+export interface TeamRow {
+  id: string;
+  name: string;
+  seal_id: string;
+  passcode_hash: string;
+  field_order: string;
+  solved_location_ids: string;
+  stop_solved_at: string;
+  clean_tile_indexes: string;
+  collected_letters: string;
+  finale_complete: number;
+  started_at: string;
+  finished_at: string | null;
+  last_lat: number | null;
+  last_lng: number | null;
+  last_location_at: string | null;
+}
+
+export interface PlayerRow {
+  id: string;
+  team_id: string;
+  name: string;
+  created_at: string;
+}
+
+/** What the client (and SSE stream) sees — never the passcode hash. */
+export interface TeamState {
+  teamId: string;
+  teamName: string;
+  sealId: string;
+  fieldOrder: string[];
+  currentStopId: string | null;
+  solvedLocationIds: string[];
+  cleanTileIndexes: number[];
+  collectedLetters: string[];
+  finaleComplete: boolean;
+  startedAt: string;
+  finishedAt: string | null;
+  lastLocation: { lat: number; lng: number; at: string } | null;
+}
+
+export interface PlayerDTO {
+  playerId: string;
+  playerName: string;
+}

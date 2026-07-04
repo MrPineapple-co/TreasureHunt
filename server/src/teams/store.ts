@@ -1,0 +1,215 @@
+import { randomUUID } from 'node:crypto';
+import { db } from '../db';
+import { hashPasscode, verifyPasscode } from '../lib/hash';
+import { normalizeAnswer } from '../../../web/src/lib/answer';
+import { FIELD_STOP_IDS, GALLERY_ID, SPA_ID, getLocation, getPuzzleForLocation } from '../huntConfig';
+import { publishTeamState } from './events';
+import type { PlayerRow, TeamRow, TeamState } from './types';
+
+export class TeamError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+  ) {
+    super(message);
+  }
+}
+
+function shuffle<T>(items: T[]): T[] {
+  const result = [...items];
+  for (let i = result.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [result[i], result[j]] = [result[j], result[i]];
+  }
+  return result;
+}
+
+/** First stop the team hasn't reached yet: unsolved field stops in their order, then gallery, then spa, then done. */
+export function deriveCurrentStopId(
+  fieldOrder: string[],
+  solvedLocationIds: string[],
+  cleanTileIndexes: number[],
+  finaleComplete: boolean,
+): string | null {
+  const nextField = fieldOrder.find((id) => !solvedLocationIds.includes(id));
+  if (nextField) return nextField;
+  if (!solvedLocationIds.includes(GALLERY_ID)) {
+    return cleanTileIndexes.length >= FIELD_STOP_IDS.length ? GALLERY_ID : null;
+  }
+  if (!finaleComplete) return SPA_ID;
+  return null;
+}
+
+function rowToState(row: TeamRow): TeamState {
+  const fieldOrder = JSON.parse(row.field_order) as string[];
+  const solvedLocationIds = JSON.parse(row.solved_location_ids) as string[];
+  const cleanTileIndexes = JSON.parse(row.clean_tile_indexes) as number[];
+  const collectedLetters = JSON.parse(row.collected_letters) as string[];
+  const finaleComplete = Boolean(row.finale_complete);
+
+  return {
+    teamId: row.id,
+    teamName: row.name,
+    sealId: row.seal_id,
+    fieldOrder,
+    currentStopId: deriveCurrentStopId(fieldOrder, solvedLocationIds, cleanTileIndexes, finaleComplete),
+    solvedLocationIds,
+    cleanTileIndexes,
+    collectedLetters,
+    finaleComplete,
+    startedAt: row.started_at,
+    finishedAt: row.finished_at,
+    lastLocation:
+      row.last_lat !== null && row.last_lng !== null && row.last_location_at
+        ? { lat: row.last_lat, lng: row.last_lng, at: row.last_location_at }
+        : null,
+  };
+}
+
+function getTeamRow(teamId: string): TeamRow {
+  const row = db.prepare('SELECT * FROM teams WHERE id = ?').get(teamId) as TeamRow | undefined;
+  if (!row) throw new TeamError('Team not found', 404);
+  return row;
+}
+
+function getPlayerRow(playerId: string): PlayerRow {
+  const row = db.prepare('SELECT * FROM players WHERE id = ?').get(playerId) as PlayerRow | undefined;
+  if (!row) throw new TeamError('Player not found', 404);
+  return row;
+}
+
+function insertPlayer(teamId: string, name: string): string {
+  const id = randomUUID();
+  db.prepare('INSERT INTO players (id, team_id, name, created_at) VALUES (?, ?, ?, ?)').run(
+    id,
+    teamId,
+    name.trim(),
+    new Date().toISOString(),
+  );
+  return id;
+}
+
+export function createTeam(name: string, passcode: string, sealId: string, playerName: string) {
+  const trimmedName = name.trim();
+  if (trimmedName.length < 2) throw new TeamError('Team name too short', 400);
+  if (!/^\d{4}$/.test(passcode)) throw new TeamError('Passcode must be 4 digits', 400);
+
+  const existing = db.prepare('SELECT id FROM teams WHERE name = ? COLLATE NOCASE').get(trimmedName);
+  if (existing) throw new TeamError('Team name already taken', 409);
+
+  const id = randomUUID();
+  const fieldOrder = shuffle(FIELD_STOP_IDS);
+  db.prepare(
+    `INSERT INTO teams (id, name, seal_id, passcode_hash, field_order, started_at)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+  ).run(id, trimmedName, sealId, hashPasscode(passcode), JSON.stringify(fieldOrder), new Date().toISOString());
+
+  const playerId = insertPlayer(id, playerName);
+  return { playerId, state: rowToState(getTeamRow(id)) };
+}
+
+export function joinTeam(name: string, passcode: string, playerName: string) {
+  const row = db.prepare('SELECT * FROM teams WHERE name = ? COLLATE NOCASE').get(name.trim()) as TeamRow | undefined;
+  if (!row || !verifyPasscode(passcode, row.passcode_hash)) {
+    throw new TeamError('Team name or passcode is incorrect', 401);
+  }
+  const playerId = insertPlayer(row.id, playerName);
+  return { playerId, state: rowToState(row) };
+}
+
+export function getTeamState(teamId: string): TeamState {
+  return rowToState(getTeamRow(teamId));
+}
+
+export function listTeamStates(): TeamState[] {
+  const rows = db.prepare('SELECT * FROM teams').all() as TeamRow[];
+  return rows.map(rowToState);
+}
+
+export function requirePlayerOnTeam(teamId: string, playerId: string): PlayerRow {
+  const player = getPlayerRow(playerId);
+  if (player.team_id !== teamId) throw new TeamError('Player is not on this team', 403);
+  return player;
+}
+
+export interface SubmitAnswerInput {
+  teamId: string;
+  playerId: string;
+  locationId: string;
+  answer: string;
+  followUpAnswer?: string;
+}
+
+export function submitAnswer({ teamId, playerId, locationId, answer, followUpAnswer }: SubmitAnswerInput): TeamState {
+  requirePlayerOnTeam(teamId, playerId);
+  const row = getTeamRow(teamId);
+  const state = rowToState(row);
+
+  if (state.currentStopId !== locationId) {
+    throw new TeamError('That stop is not currently open for this team', 409);
+  }
+  if (locationId === SPA_ID) {
+    // Spa has no answer step — see submitFinale for how the finale completes.
+    throw new TeamError('The finale does not use this endpoint', 400);
+  }
+
+  const location = getLocation(locationId);
+  const puzzle = location ? getPuzzleForLocation(location) : undefined;
+  if (!location || !puzzle) throw new TeamError('Unknown stop', 400);
+
+  if (normalizeAnswer(answer) !== normalizeAnswer(puzzle.answer)) {
+    throw new TeamError('Incorrect answer', 422);
+  }
+  if (puzzle.followUpQuestion) {
+    if (normalizeAnswer(followUpAnswer ?? '') !== normalizeAnswer(puzzle.followUpQuestion.answer)) {
+      throw new TeamError('Incorrect follow-up answer', 422);
+    }
+  }
+
+  const solvedLocationIds = state.solvedLocationIds.includes(locationId)
+    ? state.solvedLocationIds
+    : [...state.solvedLocationIds, locationId];
+  const cleanTileIndexes =
+    location.tileIndex >= 0 && !state.cleanTileIndexes.includes(location.tileIndex)
+      ? [...state.cleanTileIndexes, location.tileIndex].sort((a, b) => a - b)
+      : state.cleanTileIndexes;
+  const collectedLetters =
+    location.letter && !state.collectedLetters.includes(location.letter)
+      ? [...state.collectedLetters, location.letter]
+      : state.collectedLetters;
+
+  const stopSolvedAt = JSON.parse(row.stop_solved_at) as Record<string, string>;
+  stopSolvedAt[locationId] = new Date().toISOString();
+
+  db.prepare(
+    `UPDATE teams SET solved_location_ids = ?, clean_tile_indexes = ?, collected_letters = ?, stop_solved_at = ? WHERE id = ?`,
+  ).run(JSON.stringify(solvedLocationIds), JSON.stringify(cleanTileIndexes), JSON.stringify(collectedLetters), JSON.stringify(stopSolvedAt), teamId);
+
+  const next = getTeamState(teamId);
+  publishTeamState(teamId, next);
+  return next;
+}
+
+export function submitFinale(teamId: string, playerId: string): TeamState {
+  requirePlayerOnTeam(teamId, playerId);
+  const state = getTeamState(teamId);
+  if (state.currentStopId !== SPA_ID) throw new TeamError('The finale is not open for this team yet', 409);
+
+  db.prepare('UPDATE teams SET finale_complete = 1, finished_at = ? WHERE id = ?').run(new Date().toISOString(), teamId);
+  const next = getTeamState(teamId);
+  publishTeamState(teamId, next);
+  return next;
+}
+
+export function updateLocation(teamId: string, playerId: string, lat: number, lng: number): TeamState {
+  requirePlayerOnTeam(teamId, playerId);
+  db.prepare('UPDATE teams SET last_lat = ?, last_lng = ?, last_location_at = ? WHERE id = ?').run(
+    lat,
+    lng,
+    new Date().toISOString(),
+    teamId,
+  );
+  const next = getTeamState(teamId);
+  publishTeamState(teamId, next);
+  return next;
+}
