@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { db } from '../db';
 import { hashPasscode, verifyPasscode } from '../lib/hash';
 import { isCorrectAnswer } from '../../../web/src/lib/answer';
-import { FIELD_STOP_IDS, GALLERY_ID, SPA_ID, deriveCurrentStopId, getLocation, getPuzzleForLocation } from '../huntConfig';
-import { publishTeamState } from './events';
+import { FIELD_STOP_IDS, GALLERY_ID, SPA_ID, deriveCurrentStopId, getLocation, getPuzzleForLocation, rankTeams } from '../huntConfig';
+import { publishLeaderboard, publishTeamState } from './events';
 import type { PlayerRow, TeamRow, TeamState } from './types';
 
 export class TeamError extends Error {
@@ -89,6 +89,7 @@ export function createTeam(name: string, passcode: string, sealId: string, playe
   ).run(id, trimmedName, sealId, hashPasscode(passcode), JSON.stringify(fieldOrder), new Date().toISOString());
 
   const playerId = insertPlayer(id, playerName);
+  broadcastLeaderboard();
   return { playerId, state: rowToState(getTeamRow(id)) };
 }
 
@@ -108,6 +109,14 @@ export function getTeamState(teamId: string): TeamState {
 export function listTeamStates(): TeamState[] {
   const rows = db.prepare('SELECT * FROM teams').all() as TeamRow[];
   return rows.map(rowToState);
+}
+
+export function getLeaderboard(): TeamState[] {
+  return rankTeams(listTeamStates(), Date.now());
+}
+
+function broadcastLeaderboard() {
+  publishLeaderboard(getLeaderboard());
 }
 
 export function requirePlayerOnTeam(teamId: string, playerId: string): PlayerRow {
@@ -175,6 +184,7 @@ export function submitAnswer({ teamId, playerId, locationId, answer, followUpAns
 
   const next = getTeamState(teamId);
   publishTeamState(teamId, next);
+  broadcastLeaderboard();
   return next;
 }
 
@@ -186,6 +196,7 @@ export function submitFinale(teamId: string, playerId: string): TeamState {
   db.prepare('UPDATE teams SET finale_complete = 1, finished_at = ? WHERE id = ?').run(new Date().toISOString(), teamId);
   const next = getTeamState(teamId);
   publishTeamState(teamId, next);
+  broadcastLeaderboard();
   return next;
 }
 
@@ -199,5 +210,6 @@ export function updateLocation(teamId: string, playerId: string, lat: number, ln
   );
   const next = getTeamState(teamId);
   publishTeamState(teamId, next);
+  broadcastLeaderboard();
   return next;
 }

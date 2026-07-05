@@ -41,11 +41,21 @@ function CameraIcon({ active }: { active: boolean }) {
   );
 }
 
+function RibbonIcon({ active }: { active: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width={22} height={22} fill="none" stroke={active ? '#d4af5a' : 'currentColor'} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="9" r="5.5" />
+      <path d="m8.5 13.5-1.8 7 5.3-2.6 5.3 2.6-1.8-7" />
+    </svg>
+  );
+}
+
 const ITEMS = [
   { path: '/journal', label: 'Clues', Icon: ScrollIcon },
   { path: '/map', label: 'Map', Icon: CompassIcon },
   { path: '/tracker/mosaic', label: 'Painting', Icon: PaintingIcon },
   { path: '/scrapbook', label: 'Scrapbook', Icon: CameraIcon },
+  { path: '/leaderboard', label: 'Ranks', Icon: RibbonIcon },
 ] as const;
 
 /** Floating bottom dock for hopping between the map, the clue journal, and the restoration painting. */

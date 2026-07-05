@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deriveCurrentStopId, FIELD_STOP_IDS, GALLERY_ID, isFinaleReady, SPA_ID } from './hunt';
+import { deriveCurrentStopId, FIELD_STOP_IDS, GALLERY_ID, isFinaleReady, rankTeams, SPA_ID, type RankableTeam } from './hunt';
 
 const order = ['b', 'a', 'd', 'c', 'g', 'f', 'e'];
 
@@ -53,5 +53,43 @@ describe('isFinaleReady', () => {
     expect(isFinaleReady(7, 6)).toBe(false);
     expect(isFinaleReady(8, 5)).toBe(false);
     expect(isFinaleReady(0, 0)).toBe(false);
+  });
+});
+
+describe('rankTeams', () => {
+  const now = Date.parse('2026-01-01T12:00:00.000Z');
+  function team(name: string, tiles: number, startedAt: string, finishedAt: string | null = null): RankableTeam & { name: string } {
+    return { name, cleanTileIndexes: Array.from({ length: tiles }, (_, i) => i), startedAt, finishedAt };
+  }
+
+  it('ranks more tiles solved above fewer, regardless of time', () => {
+    const teams = [
+      team('slow-but-ahead', 8, '2026-01-01T00:00:00.000Z'),
+      team('fast-but-behind', 3, '2026-01-01T11:59:00.000Z'),
+    ];
+    expect(rankTeams(teams, now).map((t) => t.name)).toEqual(['slow-but-ahead', 'fast-but-behind']);
+  });
+
+  it('breaks a tile-count tie by less elapsed time', () => {
+    const teams = [
+      team('started-earlier', 4, '2026-01-01T00:00:00.000Z'), // 12h elapsed
+      team('started-later', 4, '2026-01-01T10:00:00.000Z'), // 2h elapsed
+    ];
+    expect(rankTeams(teams, now).map((t) => t.name)).toEqual(['started-later', 'started-earlier']);
+  });
+
+  it('puts the first team to finish (least elapsed time to finishedAt) at the top among equal tile counts', () => {
+    const teams = [
+      team('finished-slower', 8, '2026-01-01T00:00:00.000Z', '2026-01-01T06:00:00.000Z'), // 6h
+      team('finished-faster', 8, '2026-01-01T00:00:00.000Z', '2026-01-01T02:00:00.000Z'), // 2h
+    ];
+    expect(rankTeams(teams, now).map((t) => t.name)).toEqual(['finished-faster', 'finished-slower']);
+  });
+
+  it('does not mutate the input array', () => {
+    const teams = [team('a', 1, '2026-01-01T00:00:00.000Z'), team('b', 8, '2026-01-01T00:00:00.000Z')];
+    const copy = [...teams];
+    rankTeams(teams, now);
+    expect(teams).toEqual(copy);
   });
 });

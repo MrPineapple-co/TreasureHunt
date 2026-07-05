@@ -21,7 +21,7 @@ export function ElixirScreen() {
         <span className="text-ink-700">←</span>
       </button>
 
-      <h1 className="z-10 font-display text-2xl text-ink-900">The Elixir</h1>
+      <h1 className="z-10 font-display text-2xl text-ink-900">Water of Life</h1>
       <p className="z-10 text-center text-sm text-ink-500">
         {complete ? 'All six letters found. Something is ready to be unscrambled.' : `${collectedLetterIndexes.length} of 6 letters found.`}
       </p>

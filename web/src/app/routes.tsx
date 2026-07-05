@@ -12,6 +12,8 @@ const ElixirScreen = lazy(() => import('@/features/tracker/ElixirScreen').then((
 const FinaleScreen = lazy(() => import('@/features/finale/FinaleScreen').then((m) => ({ default: m.FinaleScreen })));
 const EndingScreen = lazy(() => import('@/features/finale/EndingScreen').then((m) => ({ default: m.EndingScreen })));
 const ScrapbookScreen = lazy(() => import('@/features/scrapbook/ScrapbookScreen').then((m) => ({ default: m.ScrapbookScreen })));
+const LeaderboardScreen = lazy(() => import('@/features/leaderboard/LeaderboardScreen').then((m) => ({ default: m.LeaderboardScreen })));
+const MonitorScreen = lazy(() => import('@/features/monitor/MonitorScreen').then((m) => ({ default: m.MonitorScreen })));
 const DevScreen = lazy(() => import('@/features/dev/DevScreen').then((m) => ({ default: m.DevScreen })));
 
 function RouteFallback() {
@@ -32,6 +34,9 @@ export function AppRoutes() {
         <Route path="/finale" element={<FinaleScreen />} />
         <Route path="/ending" element={<EndingScreen />} />
         <Route path="/scrapbook" element={<ScrapbookScreen />} />
+        <Route path="/leaderboard" element={<LeaderboardScreen />} />
+        {/* Not linked from anywhere — reach it directly with the ADMIN_KEY the server was started with. */}
+        <Route path="/monitor" element={<MonitorScreen />} />
         {/* Dev-only puzzle jump list — guarded so it doesn't exist as a route in production builds. */}
         {import.meta.env.DEV && <Route path="/dev" element={<DevScreen />} />}
         <Route path="*" element={<Navigate to="/onboarding" replace />} />

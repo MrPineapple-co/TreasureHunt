@@ -35,3 +35,24 @@ export function deriveCurrentStopId(
 export function isFinaleReady(cleanTileCount: number, letterCount: number): boolean {
   return cleanTileCount === 8 && letterCount === 6;
 }
+
+export interface RankableTeam {
+  cleanTileIndexes: number[];
+  startedAt: string;
+  finishedAt: string | null;
+}
+
+/**
+ * Leaderboard order: most tiles solved first; ties broken by least elapsed
+ * time (finished teams use their finish time, in-progress teams use `now`).
+ * Generic + structurally typed so both the server's and the client's own
+ * TeamState shapes satisfy it without either importing the other's type.
+ */
+export function rankTeams<T extends RankableTeam>(teams: T[], nowMs: number): T[] {
+  return [...teams].sort((a, b) => {
+    const tileDiff = b.cleanTileIndexes.length - a.cleanTileIndexes.length;
+    if (tileDiff !== 0) return tileDiff;
+    const elapsed = (team: RankableTeam) => (team.finishedAt ? Date.parse(team.finishedAt) : nowMs) - Date.parse(team.startedAt);
+    return elapsed(a) - elapsed(b);
+  });
+}

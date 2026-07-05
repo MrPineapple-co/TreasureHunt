@@ -3,11 +3,19 @@ import Fastify from 'fastify';
 import fastifyStatic from '@fastify/static';
 import { env } from './env';
 import { registerTeamRoutes } from './teams/routes';
+import { registerLeaderboardRoutes } from './leaderboard/routes';
+import { registerMonitorRoutes } from './monitor/routes';
 import './db'; // ensures schema exists before routes touch it
 
 const app = Fastify({ logger: true });
 
 registerTeamRoutes(app);
+registerLeaderboardRoutes(app);
+registerMonitorRoutes(app);
+
+if (!env.ADMIN_KEY) {
+  app.log.warn('ADMIN_KEY is not set — /api/monitor will refuse every request until it is.');
+}
 
 if (fs.existsSync(env.WEB_DIST)) {
   app.register(fastifyStatic, { root: env.WEB_DIST });
