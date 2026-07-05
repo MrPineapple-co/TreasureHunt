@@ -13,6 +13,8 @@ import { Texture } from '@/components/Texture';
 import { puzzleRegistry } from './registry';
 import { AnswerForm } from './types/shared/AnswerForm';
 import { useGeofence } from './useGeofence';
+import { PhotoCapture } from '@/features/scrapbook/PhotoCapture';
+import { scrapbookStore } from '@/services/scrapbookStore';
 
 /** Puzzle grain washes out fine image detail — keep it only for puzzles with no picture to read. */
 const IMAGE_PUZZLE_TYPES = new Set(['jigsaw', 'photo', 'tapImage']);
@@ -23,6 +25,7 @@ export function PuzzleHost() {
   const { locationId } = useParams<{ locationId: string }>();
   const navigate = useNavigate();
   const submitAnswer = useProgressStore((s) => s.submitAnswer);
+  const playerId = useProgressStore((s) => s.playerId);
 
   const [stage, setStage] = useState<Stage>('puzzle');
   const [mainValue, setMainValue] = useState<string | null>(null);
@@ -30,6 +33,7 @@ export function PuzzleHost() {
   const [wrong, setWrong] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [photoSaved, setPhotoSaved] = useState(false);
 
   const location = locationId ? getLocation(locationId) : undefined;
   const puzzle = location ? puzzles.find((p) => p.id === location.puzzleId) : undefined;
@@ -92,6 +96,12 @@ export function PuzzleHost() {
       return;
     }
     void finish(mainValue!, value);
+  }
+
+  async function handleScrapbookPhoto(photo: Blob) {
+    if (!playerId) return;
+    await scrapbookStore.add(playerId, location!.id, photo);
+    setPhotoSaved(true);
   }
 
   return (
@@ -195,6 +205,14 @@ export function PuzzleHost() {
                 Elixir letter earned: <span className="tracking-widest">{huntRoute.finalAnswer[location.letterIndex]}</span>
               </p>
             )}
+
+            {location.scrapbookStep && !photoSaved && (
+              <PhotoCapture prompt={location.scrapbookStep.prompt} onCaptured={handleScrapbookPhoto} />
+            )}
+            {location.scrapbookStep && photoSaved && (
+              <p className="text-sm text-gold-300">Saved to your scrapbook.</p>
+            )}
+
             <Button variant="secondary" onClick={() => navigate('/map')}>
               Continue
             </Button>

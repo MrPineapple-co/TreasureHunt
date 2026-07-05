@@ -80,6 +80,10 @@ export interface Location {
   letterIndex?: number;
   /** Meters a device must be within to unlock this stop's puzzle. Defaults to DEFAULT_GEOFENCE_RADIUS_M (see lib/geo.ts) if unset. */
   geofenceRadius?: number;
+  /** Optional photo-capture step offered after solving this stop, for the player's personal scrapbook. */
+  scrapbookStep?: {
+    prompt: string;
+  };
 }
 
 export interface HuntRoute {
@@ -112,8 +116,9 @@ export const puzzles: Puzzle[] = [
     ],
     // The jigsaw itself isn't the real gate (it auto-completes once reassembled) —
     // this on-site-only detail is: the restored window is missing something.
+    // Add the picture above there solved one, so that we can do a spot the difference and ask what St Paul is holding.
     followUpQuestion: {
-      prompt: 'Now that it\'s whole again — what is St Paul holding?',
+      prompt: 'Now that it\'s whole again — what is missing from this window?',
       answer: 'sword',
     },
   },
@@ -139,7 +144,7 @@ export const puzzles: Puzzle[] = [
     // resulting word — see types/t9/T9.tsx's A-Z letter grid.
     prompt: 'The receiver still holds a number, pressed into the dust. Work the dial pad and decode where it rings.',
     data: {
-      digits: '237843',
+      digits: '22 33 777 8 444 33',
     },
     answer: 'BERTIE',
     hints: [
@@ -191,11 +196,11 @@ export const puzzles: Puzzle[] = [
       // TODO: OWNER — photo of the article exactly as displayed in-app, redaction and all
       referenceImage: '/assets/story/mara-letter.jpg',
     },
-    answer: 'TODO_OWNER_REDACTED_VALUE', // TODO: OWNER — the real value hidden behind the redaction
+    answer: '1876', // TODO: OWNER — the real value hidden behind the redaction
     hints: [
-      'The article is on display near the local history section.',
-      'The redacted word/number is what you need to find on the physical copy.',
-      'Ask a librarian if you can\'t spot it — it\'s meant to be found in person, not guessed.',
+      'The article can be found in the local topic files about the spa.',
+      'The redacted 4 digit number is what you need to find on the physical copy.',
+      'Ask a staff member, if you can\'t spot it — it\'s meant to be found in person.',
     ],
   },
   {
@@ -206,7 +211,7 @@ export const puzzles: Puzzle[] = [
       // TODO: OWNER — photo of the emblem(s) with the lions edited out, as shown in-app
       referenceImage: '/assets/puzzles/hotel-emblem.jpg',
     },
-    answer: 'TODO_OWNER_LION_COUNT', // TODO: OWNER — the true lion count, once confirmed on-site
+    answer: '5', // TODO: OWNER — the true lion count, once confirmed on-site
     hints: [
       'Look up — the emblems run along the building\'s facade and over the entrance.',
       'Count carefully, there\'s more than one emblem.',
@@ -243,6 +248,7 @@ export const locations: Location[] = [
     puzzleId: 'church-puzzle',
     tileIndex: 0,
     letterIndex: 0, // 'E'
+    
   },
   {
     id: 'station',
@@ -252,6 +258,7 @@ export const locations: Location[] = [
     puzzleId: 'station-puzzle',
     tileIndex: 1,
     letterIndex: 1, // 'L'
+    scrapbookStep: { prompt: 'Photograph the bench — get as much of its length in frame as you can.' },
   },
   {
     id: 'phone',
@@ -300,6 +307,7 @@ export const locations: Location[] = [
     // Indoor caveat: GPS fixes are unreliable inside the hotel lobby, so this
     // stop leans on its on-site observation answer as the real backstop —
     // don't tighten geofenceRadius here expecting GPS alone to gate it.
+    scrapbookStep: { prompt: 'Find the miniature Grand Hotel in the glass case and photograph it.' },
   },
   {
     id: 'gallery',
@@ -308,12 +316,13 @@ export const locations: Location[] = [
     coords: { lat: 54.27876135317983, lng: -0.4015320715042106 },
     puzzleId: 'gallery-puzzle',
     tileIndex: 7,
+    scrapbookStep: { prompt: 'Photograph "Sic transit gloria mundi" now that you know its name.' },
   },
   {
     id: 'spa',
     name: 'The Spa',
     blurb: 'Mara: "Eight tiles clean. Six letters found. Whatever the truth is, it\'s in here."',
-    coords: { lat: 54.2751, lng: -0.3963 },
+    coords: { lat: 54.27699380031567, lng: -0.3981675576653016 },
     puzzleId: 'stub', // Finale uses the Scrambler screen (features/finale), not the puzzle host.
     tileIndex: -1,
   },

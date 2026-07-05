@@ -13,12 +13,16 @@ npm run dev        # tsx watch — API on :8787 (or $PORT)
 
 In dev, run `/web`'s own `npm run dev` (Vite) alongside this for hot reload; the web app isn't required to be built yet — `npm run dev` here logs a warning and just serves the API until `web/dist` exists.
 
-For a single-process deploy (see root README for the full Jetson steps):
+## Deploying to a Jetson (or any Linux box)
+
+One Node process serves both the built web app and the API:
 
 ```bash
 npm run build --prefix ../web   # produces web/dist
-npm start                        # serves web/dist + the API on one port
+npm start                        # serves web/dist + the API on one port ($PORT, default 8787)
 ```
+
+Run that under a process manager (`pm2 start npm --name burning-truth -- start`, or a systemd unit) so it survives reboots/crashes on-site. Expose it with a **Cloudflare Tunnel** rather than opening a port — `cloudflared tunnel --url http://localhost:8787` for a quick throwaway URL, or a named tunnel + DNS record for something stable. This also gets you HTTPS for free, which the Geolocation API (player location, geofencing, monitor pings) requires on anything other than `localhost`. Whatever hostname you land on needs adding to the Google Maps key's allowed referrers in the Cloud Console, or the map won't load in production even though it worked in dev.
 
 ## Environment
 
@@ -31,7 +35,7 @@ npm start                        # serves web/dist + the API on one port
 
 ## Data model
 
-- **teams**: id, name (unique, case-insensitive), seal id, hashed 4-digit passcode, that team's shuffled `field_order` (the 7 field-stop ids), solved stop ids, per-stop solved timestamps, clean mosaic tile indexes, collected ELIXIR letters, finale-complete flag, started/finished timestamps, last-known lat/lng + timestamp.
+- **teams**: id, name (unique, case-insensitive), seal id, hashed 4-digit passcode, that team's shuffled `field_order` (the 7 field-stop ids), solved stop ids, per-stop solved timestamps, clean mosaic tile indexes, collected letter indexes (positions in `finalAnswer`, not raw letters — two stops can award the same repeated letter), finale-complete flag, started/finished timestamps, last-known lat/lng + timestamp.
 - **players**: id, team id, name, created-at. Any player belonging to a team can act on that team's behalf; solving always advances the whole team, never just the submitting player.
 
 `currentStopId` is **derived, not stored**: the first unsolved id in the team's `field_order`; once all 7 are solved, `gallery`; once gallery is solved, `spa`; once the finale is complete, `null`. Only this one stop is ever exposed to a team — the rest of their order is not revealed in advance.
