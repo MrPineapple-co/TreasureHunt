@@ -7,7 +7,7 @@ export interface TeamRow {
   solved_location_ids: string;
   stop_solved_at: string;
   clean_tile_indexes: string;
-  collected_letters: string;
+  collected_letter_indexes: string;
   finale_complete: number;
   started_at: string;
   finished_at: string | null;
@@ -32,7 +32,7 @@ export interface TeamState {
   currentStopId: string | null;
   solvedLocationIds: string[];
   cleanTileIndexes: number[];
-  collectedLetters: string[];
+  collectedLetterIndexes: number[];
   finaleComplete: boolean;
   startedAt: string;
   finishedAt: string | null;

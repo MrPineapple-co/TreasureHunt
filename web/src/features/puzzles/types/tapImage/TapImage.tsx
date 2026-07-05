@@ -40,7 +40,7 @@ export function TapImage({ puzzle, onSubmit }: PuzzleComponentProps) {
         </div>
       )}
       {tapped ? (
-        <AnswerForm onSubmit={onSubmit} placeholder="Name the artist" />
+        <AnswerForm onSubmit={onSubmit} placeholder="His number on the key" />
       ) : (
         <p className="text-center text-sm text-ink-500">Tap the highlighted area on the image.</p>
       )}

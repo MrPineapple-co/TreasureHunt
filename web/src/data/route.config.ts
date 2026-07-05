@@ -51,14 +51,14 @@ export interface Puzzle {
   prompt: string;
   /** Puzzle-specific payload — shape depends on `type`, see features/puzzles/types/*. */
   data: Record<string, unknown>;
-  /** Normalized-compare against the player's input (case/space/punctuation-insensitive). */
-  answer: string;
+  /** Normalized-compare against the player's input (case/space/punctuation-insensitive). A list accepts any of several variants (e.g. "Woodall" / "John Woodall"). */
+  answer: string | string[];
   /** Escalating hint ladder — vaguest first, most direct last. */
   hints: string[];
   /** Optional text-answer gate shown after the minigame is solved (e.g. an on-site-only detail). */
   followUpQuestion?: {
     prompt: string;
-    answer: string;
+    answer: string | string[];
   };
 }
 
@@ -71,8 +71,13 @@ export interface Location {
   puzzleId: string;
   /** Which mosaic tile (0..7) this stop cleans when solved. -1 = does not clean a tile (e.g. the finale). */
   tileIndex: number;
-  /** ELIXIR letter awarded on solve, if any. Six of the eight stops award one. */
-  letter?: string;
+  /**
+   * Which position (0-based) in `finalAnswer` this stop's solve fills, if any
+   * — six of the eight stops award one. Indexed rather than a raw letter so
+   * repeated letters (finalAnswer "ELIXIR" has two 'I's, filled by two
+   * different stops) are tracked as distinct slots instead of colliding.
+   */
+  letterIndex?: number;
   /** Meters a device must be within to unlock this stop's puzzle. Defaults to DEFAULT_GEOFENCE_RADIUS_M (see lib/geo.ts) if unset. */
   geofenceRadius?: number;
 }
@@ -86,15 +91,17 @@ export interface HuntRoute {
 // -----------------------------------------------------------------------------
 // PUZZLES
 // -----------------------------------------------------------------------------
-// TODO: real content — every prompt/answer/hint below is placeholder copy for
-// the pre-beta mechanics test. Coordinates, images and answers are dummy.
+// Real content where the owner has confirmed it (Paxton/Bertie, the mural
+// number gate, the bench handle count, Wee Andy's watch, Grimshaw). Anything
+// still waiting on an owner-supplied photo or a real-world on-site reading is
+// flagged `// TODO: OWNER` — see the content-item list in the PR/handoff notes.
 export const puzzles: Puzzle[] = [
   {
     id: 'church-puzzle',
     type: 'jigsaw',
-    prompt: 'The vestry window was shattered in the fire. Piece it back together, brass by brass.',
+    prompt: 'The vestry window shows Peter, Stephen and Paul, shattered in the fire. Piece it back together, brass by brass.',
     data: {
-      image: '/assets/puzzles/ChurchPuzzle.jpg',
+      image: '/assets/puzzles/ChurchPuzzle.jpg', // TODO: OWNER — confirm this is the edited version with St Paul's sword removed
       gridSize: 3,
     },
     answer: 'reassembled',
@@ -103,20 +110,23 @@ export const puzzles: Puzzle[] = [
       'The lead lines form a cross at the centre; work outward from there.',
       'Nearly there — check the two tiles in the bottom row, they\'re swapped.',
     ],
+    // The jigsaw itself isn't the real gate (it auto-completes once reassembled) —
+    // this on-site-only detail is: the restored window is missing something.
+    followUpQuestion: {
+      prompt: 'Now that it\'s whole again — what is St Paul holding?',
+      answer: 'sword',
+    },
   },
   {
     id: 'station-puzzle',
-    type: 'photo',
-    prompt: 'Mara says the longest bench in England has watched every arrival since 1876. What does it see today?',
-    data: {
-      referenceImage: '/assets/puzzles/bench-historic.jpg', // TODO: real content
-      compareImage: '/assets/puzzles/bench-now.jpg', // TODO: real content
-    },
-    answer: 'present',
+    type: 'observe',
+    prompt: 'Mara says the longest bench in England has watched every arrival since 1876. How many iron handles run along its back?',
+    data: {},
+    answer: '32',
     hints: [
-      'Stand where the old photograph was taken.',
-      'Look for what has NOT changed in a hundred years.',
-      'The answer is simply what you are standing on: the "present".',
+      'Walk the full length of the bench and count the ironwork brackets underneath the seat back, not just the visible ends.',
+      'There are more than thirty.',
+      'Thirty-two.',
     ],
   },
   {
@@ -124,77 +134,91 @@ export const puzzles: Puzzle[] = [
     type: 't9',
     // Decoding happens physically on-site: the booth's real dial pad has a
     // number scratched into it, and the team works out the word by cycling
-    // through each digit's letters on the actual handset (G=4 R=7 A=2 N=6
-    // D=3 H=4 O=6 T=8 E=3 L=5 -> "4726346835" -> GRANDHOTEL). The app only
-    // needs the resulting word — see types/t9/T9.tsx's A-Z letter grid.
+    // through each digit's letters on the actual handset (2=ABC 3=DEF 7=PQRS
+    // 8=TUV 4=GHI 3=DEF -> "237843" -> B-E-R-T-I-E). The app only needs the
+    // resulting word — see types/t9/T9.tsx's A-Z letter grid.
     prompt: 'The receiver still holds a number, pressed into the dust. Work the dial pad and decode where it rings.',
     data: {
-      digits: '4726346835', // TODO: real content — the number actually scratched into the real booth's keypad
+      digits: '237843',
     },
-    answer: 'GRANDHOTEL',
+    answer: 'BERTIE',
     hints: [
-      'An old handset spells letters through its digits — press a key repeatedly to cycle G, H, I... like texting on a brick phone.',
-      'The word starts with G.',
-      'It\'s the name of your next stop, two words squashed into one: GRAND HOTEL.',
+      'An old handset spells letters through its digits — press a key repeatedly to cycle A, B, C... like texting on a brick phone.',
+      'It\'s a royal nickname.',
+      'Starts with B.',
     ],
   },
   {
     id: 'mural-puzzle',
     type: 'tapImage',
-    prompt: 'A face watches from the seafront wall. Tap the mural, then name the artist behind the brush.',
+    prompt: 'Find this man in the mural; read the key on the right for his number and name.',
     data: {
-      image: '/assets/puzzles/woodall.jpg', // TODO: real content
-      hitRegion: { x: 0.3, y: 0.15, width: 0.4, height: 0.5 },
+      image: '/assets/puzzles/woodall.jpg', // TODO: OWNER — real photo of the mural + its key
+      hitRegion: { x: 0.3, y: 0.15, width: 0.4, height: 0.5 }, // TODO: OWNER — re-check once the real photo is in
     },
-    answer: 'WOODALL',
+    // The number is the real (un-googleable) gate — it can only be read off
+    // the key on-site. The name is collected too, compared leniently.
+    answer: '10',
     hints: [
-      'Look for a small plaque bolted beside the mural.',
-      'The surname is also a street name nearby.',
-      'W O O D A L L — the mural\'s signature, bottom-right corner.',
+      'Look at the key to the right of the mural — every figure on the wall is numbered.',
+      'He\'s a well-known name from the town\'s history — figure ten.',
+      'Number 10 on the key.',
     ],
+    followUpQuestion: {
+      prompt: 'And his name, from the same key?',
+      answer: ['woodall', 'john woodall', 'john woodall esq'],
+    },
   },
   {
     id: 'timpson-puzzle',
     type: 'clock',
-    prompt: '"Wee Andy" keeps time out front. What hour and minute does the shop clock show?',
+    prompt: '"Wee Andy" keeps time out front. Drag the hands to match his real watch.',
     data: {
-      targetTime: '08:29',
+      targetTime: '08:29', // reference only — the Clock component checks against `answer` below
     },
     answer: '0829',
     hints: [
-      'It\'s a cobbler\'s shop clock — read it like any other, hours then minutes.',
       'It\'s a little before half past eight.',
-      'Enter it as four digits with no colon: 0829.',
+      'The hour hand sits just past 8.',
+      'The minute hand sits just short of the 6 — 08:29.',
     ],
   },
   {
     id: 'library-puzzle',
     type: 'photo',
-    prompt: 'The library\'s foundation stone remembers the day it was laid. Find the date and set it down: DDMMMYYYY.',
+    prompt: 'The library holds a newspaper article with one detail blacked out. Find the real article on display and read what\'s missing.',
     data: {
-      referenceImage: '/assets/story/mara-letter.jpg', // TODO: real content — foundation stone photo
+      // TODO: OWNER — photo of the article exactly as displayed in-app, redaction and all
+      referenceImage: '/assets/story/mara-letter.jpg',
     },
-    answer: '8SEP1876',
+    answer: 'TODO_OWNER_REDACTED_VALUE', // TODO: OWNER — the real value hidden behind the redaction
     hints: [
-      'The stone sits low on the building\'s left-hand corner.',
-      'The month is written as three letters, not a number.',
-      'Format: day, three-letter month, year — no spaces. e.g. 8SEP1876.',
+      'The article is on display near the local history section.',
+      'The redacted word/number is what you need to find on the physical copy.',
+      'Ask a librarian if you can\'t spot it — it\'s meant to be found in person, not guessed.',
     ],
   },
   {
     id: 'hotel-puzzle',
-    type: 'stub',
-    prompt: 'TBD on site — placeholder puzzle so the loop is testable end-to-end.',
-    data: {},
-    answer: 'TBD', // TODO: real content — confirmed on-site puzzle for the Grand Hotel
-    hints: ['This stop\'s real puzzle is still being designed on location.'],
+    type: 'photo',
+    prompt: 'The hotel\'s flag emblems are missing something. How many lions are carved across them in total?',
+    data: {
+      // TODO: OWNER — photo of the emblem(s) with the lions edited out, as shown in-app
+      referenceImage: '/assets/puzzles/hotel-emblem.jpg',
+    },
+    answer: 'TODO_OWNER_LION_COUNT', // TODO: OWNER — the true lion count, once confirmed on-site
+    hints: [
+      'Look up — the emblems run along the building\'s facade and over the entrance.',
+      'Count carefully, there\'s more than one emblem.',
+      'Add up every lion across every emblem you can see from the street.',
+    ],
   },
   {
     id: 'gallery-puzzle',
     type: 'stub',
-    prompt: 'The gallery\'s prize seascape is unsigned. Mara is certain she knows the hand that painted it — name the artist.',
+    prompt: 'Find "Sic transit gloria mundi" — Mara is certain she knows the hand that painted it. Name the artist.',
     data: {},
-    answer: 'GRIMSHAW',
+    answer: ['grimshaw', 'john atkinson grimshaw'],
     hints: [
       'He painted moonlit harbours up and down this coast.',
       'His first name was John Atkinson.',
@@ -218,7 +242,7 @@ export const locations: Location[] = [
     coords: { lat: 54.2747933108324, lng: -0.4012013719245072 },
     puzzleId: 'church-puzzle',
     tileIndex: 0,
-    letter: 'E',
+    letterIndex: 0, // 'E'
   },
   {
     id: 'station',
@@ -227,16 +251,17 @@ export const locations: Location[] = [
     coords: { lat: 54.279700383703386, lng: -0.4055935721961136 },
     puzzleId: 'station-puzzle',
     tileIndex: 1,
-    letter: 'L',
+    letterIndex: 1, // 'L'
   },
   {
     id: 'phone',
     name: 'The Red Phone Booth',
-    blurb: 'Mara: "It hasn\'t rung in years. Someone left a number anyway."',
+    blurb:
+      'Mara: "That\'s the number Paxton dialled. The Prince — they call him \'Bertie\' — was poisoned, and Paxton\'s been chasing the Corporation ever since."',
     coords: { lat:54.28039776154972, lng: -0.4056614073431509 },
     puzzleId: 'phone-puzzle',
     tileIndex: 2,
-    letter: 'I',
+    letterIndex: 2, // 'I' (first of two)
   },
   {
     id: 'mural',
@@ -245,7 +270,7 @@ export const locations: Location[] = [
     coords: { lat: 54.28083754658749, lng: -0.39708059936253415 },
     puzzleId: 'mural-puzzle',
     tileIndex: 3,
-    letter: 'X',
+    letterIndex: 3, // 'X'
   },
   {
     id: 'timpson',
@@ -254,7 +279,7 @@ export const locations: Location[] = [
     coords: { lat: 54.28198773101192, lng: -0.40148312118784835 },
     puzzleId: 'timpson-puzzle',
     tileIndex: 4,
-    letter: 'I',
+    letterIndex: 4, // 'I' (second of two)
   },
   {
     id: 'library',
@@ -263,7 +288,7 @@ export const locations: Location[] = [
     coords: { lat: 54.28108553692157, lng: -0.4013405502582063 },
     puzzleId: 'library-puzzle',
     tileIndex: 5,
-    letter: 'R',
+    letterIndex: 5, // 'R'
   },
   {
     id: 'hotel',

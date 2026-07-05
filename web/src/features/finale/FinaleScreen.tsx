@@ -11,8 +11,9 @@ import { Scrambler } from './Scrambler';
 
 export function FinaleScreen() {
   const navigate = useNavigate();
-  const { cleanTileIndexes, collectedLetters, submitFinale } = useProgressStore();
-  const ready = isFinaleReady(cleanTileIndexes.length, collectedLetters.length);
+  const { cleanTileIndexes, collectedLetterIndexes, submitFinale } = useProgressStore();
+  const ready = isFinaleReady(cleanTileIndexes.length, collectedLetterIndexes.length);
+  const collectedLetters = collectedLetterIndexes.map((i) => huntRoute.finalAnswer[i]);
 
   async function handleSolved() {
     const result = await submitFinale();
@@ -46,7 +47,7 @@ export function FinaleScreen() {
         <div className="z-10 space-y-4">
           <h1 className="font-display text-2xl text-parchment-50">Not yet.</h1>
           <p className="max-w-xs text-sm text-parchment-100/70">
-            {cleanTileIndexes.length}/8 tiles restored, {collectedLetters.length}/6 letters found. Return once every
+            {cleanTileIndexes.length}/8 tiles restored, {collectedLetterIndexes.length}/6 letters found. Return once every
             piece is in place.
           </p>
           <Button variant="secondary" onClick={() => navigate('/map')}>

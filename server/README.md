@@ -50,7 +50,7 @@ Join an existing team. Body: `{ teamName, passcode, playerName }`. → `{ player
 Current team state (see shape below). `403` if `playerId` isn't on that team.
 
 ### `POST /api/teams/:teamId/answer`
-Body: `{ playerId, locationId, answer, followUpAnswer? }`. `locationId` must equal the team's current `currentStopId` (`409` otherwise — the map should never let a team submit anywhere else). Answer is compared via the same lenient normalization used client-side (case/space/punctuation-insensitive, ignores a leading "the"/"a"). If the puzzle has a `followUpQuestion`, `followUpAnswer` must also match. On success: advances `currentStopId`, marks the tile clean, awards the letter, and broadcasts the new state over SSE. → updated `state`, or `422` on a wrong answer.
+Body: `{ playerId, locationId, answer, followUpAnswer? }`. `locationId` must equal the team's current `currentStopId` (`409` otherwise — the map should never let a team submit anywhere else). Answer is compared via the same lenient normalization used client-side (case/space/punctuation-insensitive, ignores a leading "the"/"a"); a puzzle's `answer` (and `followUpQuestion.answer`) can be a single string or a list of accepted variants (e.g. a surname with/without a first name). If the puzzle has a `followUpQuestion`, `followUpAnswer` must also match. On success: advances `currentStopId`, marks the tile clean, records the stop's `letterIndex` in `collectedLetterIndexes` (index into `finalAnswer`, not the raw letter — two stops can award the same repeated letter), and broadcasts the new state over SSE. → updated `state`, or `422` on a wrong answer.
 
 ### `POST /api/teams/:teamId/finale`
 Body: `{ playerId }`. Only valid once `currentStopId === "spa"`. Marks `finaleComplete` and stamps `finishedAt`.
@@ -70,7 +70,7 @@ Server-Sent Events. Sends the current state immediately, then a new `data:` even
   "currentStopId": "phone",
   "solvedLocationIds": ["station"],
   "cleanTileIndexes": [1],
-  "collectedLetters": ["L"],
+  "collectedLetterIndexes": [1],
   "finaleComplete": false,
   "startedAt": "2026-…", "finishedAt": null,
   "lastLocation": { "lat": 54.28, "lng": -0.40, "at": "2026-…" }

@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useProgressStore } from '@/store/progressStore';
-import { locations, puzzles } from '@/data/route.config';
+import { huntRoute, locations, puzzles } from '@/data/route.config';
 import { Texture } from '@/components/Texture';
 import { Dock } from '@/components/Dock';
 
@@ -46,9 +46,9 @@ export function JournalScreen() {
           >
             <div className="mb-2 flex items-center justify-between">
               <h2 className="font-display text-lg text-ink-900">{location.name}</h2>
-              {location.letter && (
+              {location.letterIndex !== undefined && (
                 <span className="rounded-full bg-gold-400/20 px-2 py-0.5 text-xs uppercase tracking-widest text-gold-600">
-                  Elixir letter: {location.letter}
+                  Elixir letter: {huntRoute.finalAnswer[location.letterIndex]}
                 </span>
               )}
             </div>
@@ -56,7 +56,9 @@ export function JournalScreen() {
             {puzzle && (
               <div className="border-t border-ink-400/20 pt-2 text-sm">
                 <p className="text-ink-600">{puzzle.prompt}</p>
-                <p className="mt-1 font-display text-base text-oxblood-600">Answer: {puzzle.answer}</p>
+                <p className="mt-1 font-display text-base text-oxblood-600">
+                  Answer: {Array.isArray(puzzle.answer) ? puzzle.answer.join(' / ') : puzzle.answer}
+                </p>
               </div>
             )}
           </motion.div>

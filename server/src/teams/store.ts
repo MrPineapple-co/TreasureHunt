@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { db } from '../db';
 import { hashPasscode, verifyPasscode } from '../lib/hash';
-import { normalizeAnswer } from '../../../web/src/lib/answer';
+import { isCorrectAnswer } from '../../../web/src/lib/answer';
 import { FIELD_STOP_IDS, GALLERY_ID, SPA_ID, deriveCurrentStopId, getLocation, getPuzzleForLocation } from '../huntConfig';
 import { publishTeamState } from './events';
 import type { PlayerRow, TeamRow, TeamState } from './types';
@@ -28,7 +28,7 @@ function rowToState(row: TeamRow): TeamState {
   const fieldOrder = JSON.parse(row.field_order) as string[];
   const solvedLocationIds = JSON.parse(row.solved_location_ids) as string[];
   const cleanTileIndexes = JSON.parse(row.clean_tile_indexes) as number[];
-  const collectedLetters = JSON.parse(row.collected_letters) as string[];
+  const collectedLetterIndexes = JSON.parse(row.collected_letter_indexes) as number[];
   const finaleComplete = Boolean(row.finale_complete);
 
   return {
@@ -39,7 +39,7 @@ function rowToState(row: TeamRow): TeamState {
     currentStopId: deriveCurrentStopId(fieldOrder, solvedLocationIds, cleanTileIndexes.length, finaleComplete),
     solvedLocationIds,
     cleanTileIndexes,
-    collectedLetters,
+    collectedLetterIndexes,
     finaleComplete,
     startedAt: row.started_at,
     finishedAt: row.finished_at,
@@ -141,13 +141,11 @@ export function submitAnswer({ teamId, playerId, locationId, answer, followUpAns
   const puzzle = location ? getPuzzleForLocation(location) : undefined;
   if (!location || !puzzle) throw new TeamError('Unknown stop', 400);
 
-  if (normalizeAnswer(answer) !== normalizeAnswer(puzzle.answer)) {
+  if (!isCorrectAnswer(answer, puzzle.answer)) {
     throw new TeamError('Incorrect answer', 422);
   }
-  if (puzzle.followUpQuestion) {
-    if (normalizeAnswer(followUpAnswer ?? '') !== normalizeAnswer(puzzle.followUpQuestion.answer)) {
-      throw new TeamError('Incorrect follow-up answer', 422);
-    }
+  if (puzzle.followUpQuestion && !isCorrectAnswer(followUpAnswer ?? '', puzzle.followUpQuestion.answer)) {
+    throw new TeamError('Incorrect follow-up answer', 422);
   }
 
   const solvedLocationIds = state.solvedLocationIds.includes(locationId)
@@ -157,17 +155,23 @@ export function submitAnswer({ teamId, playerId, locationId, answer, followUpAns
     location.tileIndex >= 0 && !state.cleanTileIndexes.includes(location.tileIndex)
       ? [...state.cleanTileIndexes, location.tileIndex].sort((a, b) => a - b)
       : state.cleanTileIndexes;
-  const collectedLetters =
-    location.letter && !state.collectedLetters.includes(location.letter)
-      ? [...state.collectedLetters, location.letter]
-      : state.collectedLetters;
+  const collectedLetterIndexes =
+    location.letterIndex !== undefined && !state.collectedLetterIndexes.includes(location.letterIndex)
+      ? [...state.collectedLetterIndexes, location.letterIndex].sort((a, b) => a - b)
+      : state.collectedLetterIndexes;
 
   const stopSolvedAt = JSON.parse(row.stop_solved_at) as Record<string, string>;
   stopSolvedAt[locationId] = new Date().toISOString();
 
   db.prepare(
-    `UPDATE teams SET solved_location_ids = ?, clean_tile_indexes = ?, collected_letters = ?, stop_solved_at = ? WHERE id = ?`,
-  ).run(JSON.stringify(solvedLocationIds), JSON.stringify(cleanTileIndexes), JSON.stringify(collectedLetters), JSON.stringify(stopSolvedAt), teamId);
+    `UPDATE teams SET solved_location_ids = ?, clean_tile_indexes = ?, collected_letter_indexes = ?, stop_solved_at = ? WHERE id = ?`,
+  ).run(
+    JSON.stringify(solvedLocationIds),
+    JSON.stringify(cleanTileIndexes),
+    JSON.stringify(collectedLetterIndexes),
+    JSON.stringify(stopSolvedAt),
+    teamId,
+  );
 
   const next = getTeamState(teamId);
   publishTeamState(teamId, next);

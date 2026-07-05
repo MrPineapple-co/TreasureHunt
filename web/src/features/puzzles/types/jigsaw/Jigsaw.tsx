@@ -30,7 +30,7 @@ export function Jigsaw({ puzzle, onSubmit }: PuzzleComponentProps) {
   const solved = order.every((v, i) => v === i);
 
   useEffect(() => {
-    if (solved) onSubmit(puzzle.answer);
+    if (solved) onSubmit(Array.isArray(puzzle.answer) ? puzzle.answer[0] : puzzle.answer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [solved]);
 

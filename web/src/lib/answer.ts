@@ -12,6 +12,9 @@ export function normalizeAnswer(value: string): string {
   return stripped.replace(LEADING_ARTICLE, '');
 }
 
-export function isCorrectAnswer(input: string, expected: string): boolean {
-  return normalizeAnswer(input) === normalizeAnswer(expected);
+/** `expected` can be a single answer or a list of accepted variants (e.g. "Woodall" / "John Woodall" / "John Woodall Esq"). */
+export function isCorrectAnswer(input: string, expected: string | string[]): boolean {
+  const normalizedInput = normalizeAnswer(input);
+  const variants = Array.isArray(expected) ? expected : [expected];
+  return variants.some((variant) => normalizeAnswer(variant) === normalizedInput);
 }

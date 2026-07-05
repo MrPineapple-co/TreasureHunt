@@ -1,21 +1,24 @@
 import { motion } from 'framer-motion';
+import { huntRoute } from '@/data/route.config';
 
 /**
- * Screen slot order is intentionally NOT the finalAnswer's reading order —
- * letters are earned in "ELIXIR" order (see data/route.config.ts) but shown
- * shuffled here so the word isn't legible until the finale Scrambler.
+ * Screen slot order is intentionally NOT finalAnswer's reading order — each
+ * slot here is one letterIndex (0-5, see data/route.config.ts), shown
+ * shuffled so the word isn't legible until the finale Scrambler. Indexed
+ * rather than keyed by collection order because stops solve in a different
+ * random order per team, and "ELIXIR" repeats the letter 'I'.
  */
 const VISUAL_SLOT_ORDER = [3, 0, 5, 1, 4, 2];
 
 interface ElixirProps {
-  collectedLetters: string[];
+  collectedLetterIndexes: number[];
 }
 
-export function Elixir({ collectedLetters }: ElixirProps) {
+export function Elixir({ collectedLetterIndexes }: ElixirProps) {
   return (
     <div className="flex justify-center gap-2">
       {VISUAL_SLOT_ORDER.map((sourceIndex, slot) => {
-        const letter = collectedLetters[sourceIndex];
+        const letter = collectedLetterIndexes.includes(sourceIndex) ? huntRoute.finalAnswer[sourceIndex] : undefined;
         return (
           <motion.div
             key={slot}

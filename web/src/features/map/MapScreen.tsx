@@ -22,7 +22,7 @@ const TOTAL_LETTERS = 6;
 
 export function MapScreen() {
   const navigate = useNavigate();
-  const { teamId, sealId, currentStopId, solvedLocationIds, cleanTileIndexes, collectedLetters } = useProgressStore();
+  const { teamId, sealId, currentStopId, solvedLocationIds, cleanTileIndexes, collectedLetterIndexes } = useProgressStore();
   const [selected, setSelected] = useState<Location | null>(null);
   const [navigatingTo, setNavigatingTo] = useState<Location | null>(null);
   const playerPosition = usePlayerLocation();
@@ -86,7 +86,7 @@ export function MapScreen() {
         targetName={target?.name}
         tilesClean={cleanTileIndexes.length}
         tilesTotal={TOTAL_TILES}
-        lettersCollected={collectedLetters.length}
+        lettersCollected={collectedLetterIndexes.length}
         lettersTotal={TOTAL_LETTERS}
         onOpenMosaic={() => navigate('/tracker/mosaic')}
         onOpenElixir={() => navigate('/tracker/elixir')}

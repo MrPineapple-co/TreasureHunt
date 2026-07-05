@@ -1,8 +1,16 @@
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { locations, puzzles } from '@/data/route.config';
+import { huntRoute, locations, puzzles } from '@/data/route.config';
 import { useProgressStore } from '@/store/progressStore';
 import { getDevBypassGeofence, setDevBypassGeofence } from '@/lib/devFlags';
+
+/** puzzle.answer can be a single string or a list of accepted variants — pick/display accordingly. */
+function firstOf(answer: string | string[]): string {
+  return Array.isArray(answer) ? answer[0] : answer;
+}
+function displayOf(answer: string | string[]): string {
+  return Array.isArray(answer) ? answer.join(' / ') : answer;
+}
 
 function DevButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (
@@ -40,7 +48,8 @@ export function DevScreen() {
     const location = locations.find((l) => l.id === currentStopId);
     const puzzle = location && puzzles.find((p) => p.id === location.puzzleId);
     if (!location || !puzzle) return false;
-    const result = await submitAnswer(currentStopId, puzzle.answer, puzzle.followUpQuestion?.answer);
+    const followUp = puzzle.followUpQuestion ? firstOf(puzzle.followUpQuestion.answer) : undefined;
+    const result = await submitAnswer(currentStopId, firstOf(puzzle.answer), followUp);
     return result.ok;
   }
 
@@ -90,7 +99,9 @@ export function DevScreen() {
         <p>Current stop: {progress.currentStopId ?? '—'}</p>
         <p>Solved: {progress.solvedLocationIds.join(', ') || 'none'}</p>
         <p>Clean tiles: {progress.cleanTileIndexes.length}/8</p>
-        <p>Letters: {progress.collectedLetters.join('') || 'none'}</p>
+        <p>
+          Letters: {progress.collectedLetterIndexes.map((i) => huntRoute.finalAnswer[i]).join('') || 'none'}
+        </p>
         <p>Finale complete: {String(progress.finaleComplete)}</p>
       </section>
 
@@ -115,9 +126,10 @@ export function DevScreen() {
                   {current && <span className="text-xs text-oxblood-600"> (current)</span>}
                 </p>
                 <p className="text-xs text-ink-500">
-                  type: {puzzle?.type ?? '—'} · answer: {puzzle?.answer ?? '—'}
-                  {puzzle?.followUpQuestion ? ` · follow-up: ${puzzle.followUpQuestion.answer}` : ''} · tile{' '}
-                  {location.tileIndex} · letter {location.letter ?? '—'}
+                  type: {puzzle?.type ?? '—'} · answer: {puzzle ? displayOf(puzzle.answer) : '—'}
+                  {puzzle?.followUpQuestion ? ` · follow-up: ${displayOf(puzzle.followUpQuestion.answer)}` : ''} · tile{' '}
+                  {location.tileIndex} · letter{' '}
+                  {location.letterIndex !== undefined ? huntRoute.finalAnswer[location.letterIndex] : '—'}
                 </p>
               </div>
               <DevButton onClick={() => navigate(location.id === 'spa' ? '/finale' : `/puzzle/${location.id}`)}>

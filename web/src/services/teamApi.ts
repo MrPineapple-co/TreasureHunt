@@ -8,7 +8,7 @@ export interface TeamState {
   currentStopId: string | null;
   solvedLocationIds: string[];
   cleanTileIndexes: number[];
-  collectedLetters: string[];
+  collectedLetterIndexes: number[];
   finaleComplete: boolean;
   startedAt: string;
   finishedAt: string | null;

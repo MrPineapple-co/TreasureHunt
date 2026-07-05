@@ -6,8 +6,8 @@ import { Elixir } from './Elixir';
 
 export function ElixirScreen() {
   const navigate = useNavigate();
-  const collectedLetters = useProgressStore((s) => s.collectedLetters);
-  const complete = collectedLetters.length === 6;
+  const collectedLetterIndexes = useProgressStore((s) => s.collectedLetterIndexes);
+  const complete = collectedLetterIndexes.length === 6;
 
   return (
     <div className="relative flex h-full flex-col items-center justify-center gap-6 bg-parchment-100 px-6">
@@ -23,11 +23,11 @@ export function ElixirScreen() {
 
       <h1 className="z-10 font-display text-2xl text-ink-900">The Elixir</h1>
       <p className="z-10 text-center text-sm text-ink-500">
-        {complete ? 'All six letters found. Something is ready to be unscrambled.' : `${collectedLetters.length} of 6 letters found.`}
+        {complete ? 'All six letters found. Something is ready to be unscrambled.' : `${collectedLetterIndexes.length} of 6 letters found.`}
       </p>
 
       <div className="z-10">
-        <Elixir collectedLetters={collectedLetters} />
+        <Elixir collectedLetterIndexes={collectedLetterIndexes} />
       </div>
 
       <Dock />

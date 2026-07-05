@@ -18,7 +18,7 @@ db.exec(`
     solved_location_ids TEXT NOT NULL DEFAULT '[]',
     stop_solved_at TEXT NOT NULL DEFAULT '{}',
     clean_tile_indexes TEXT NOT NULL DEFAULT '[]',
-    collected_letters TEXT NOT NULL DEFAULT '[]',
+    collected_letter_indexes TEXT NOT NULL DEFAULT '[]',
     finale_complete INTEGER NOT NULL DEFAULT 0,
     started_at TEXT NOT NULL,
     finished_at TEXT,

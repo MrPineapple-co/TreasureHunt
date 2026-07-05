@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { getLocation } from '@/lib/routeHelpers';
-import { puzzles } from '@/data/route.config';
+import { huntRoute, puzzles } from '@/data/route.config';
 import { isCorrectAnswer } from '@/lib/answer';
 import { formatDistance } from '@/lib/geo';
 import { haptics } from '@/lib/haptics';
@@ -29,6 +29,7 @@ export function PuzzleHost() {
   const [hintIndex, setHintIndex] = useState(0);
   const [wrong, setWrong] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const location = locationId ? getLocation(locationId) : undefined;
   const puzzle = location ? puzzles.find((p) => p.id === location.puzzleId) : undefined;
@@ -51,19 +52,26 @@ export function PuzzleHost() {
   }
 
   async function finish(main: string, followUp?: string) {
+    if (submitting) return; // guards against a double-tap (or slow-connection double-submit) re-sending after a real success
+    setSubmitting(true);
     setError(null);
-    const result = await submitAnswer(location!.id, main, followUp);
-    if (result.ok) {
-      haptics.unlock();
-      playUnlockChime();
-      setStage('done');
-    } else {
-      setError(result.error);
-      shake();
+    try {
+      const result = await submitAnswer(location!.id, main, followUp);
+      if (result.ok) {
+        haptics.unlock();
+        playUnlockChime();
+        setStage('done');
+      } else {
+        setError(result.error);
+        shake();
+      }
+    } finally {
+      setSubmitting(false);
     }
   }
 
   function handlePuzzleSubmit(value: string) {
+    if (submitting) return;
     if (!isCorrectAnswer(value, puzzle!.answer)) {
       shake();
       return;
@@ -77,6 +85,7 @@ export function PuzzleHost() {
   }
 
   function handleFollowUpSubmit(value: string) {
+    if (submitting) return;
     const followUp = puzzle!.followUpQuestion!;
     if (!isCorrectAnswer(value, followUp.answer)) {
       shake();
@@ -131,7 +140,7 @@ export function PuzzleHost() {
             {stage === 'followUp' && (
               <>
                 <p className="text-center text-lg italic text-ink-700">{puzzle.followUpQuestion!.prompt}</p>
-                <AnswerForm onSubmit={handleFollowUpSubmit} />
+                <AnswerForm onSubmit={handleFollowUpSubmit} disabled={submitting} />
               </>
             )}
 
@@ -181,9 +190,9 @@ export function PuzzleHost() {
               transition={{ type: 'spring', stiffness: 220, damping: 14 }}
             />
             <h2 className="text-gold-shine-dark font-display text-3xl">Restored</h2>
-            {location.letter && (
+            {location.letterIndex !== undefined && (
               <p className="font-display text-xl text-gold-300">
-                Elixir letter earned: <span className="tracking-widest">{location.letter}</span>
+                Elixir letter earned: <span className="tracking-widest">{huntRoute.finalAnswer[location.letterIndex]}</span>
               </p>
             )}
             <Button variant="secondary" onClick={() => navigate('/map')}>

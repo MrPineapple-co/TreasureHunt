@@ -14,7 +14,7 @@ interface ProgressStore {
   currentStopId: string | null;
   solvedLocationIds: string[];
   cleanTileIndexes: number[];
-  collectedLetters: string[];
+  collectedLetterIndexes: number[];
   finaleComplete: boolean;
   lastLocation: TeamState['lastLocation'];
 
@@ -36,7 +36,7 @@ const emptyState = {
   currentStopId: null as string | null,
   solvedLocationIds: [] as string[],
   cleanTileIndexes: [] as number[],
-  collectedLetters: [] as string[],
+  collectedLetterIndexes: [] as number[],
   finaleComplete: false,
   lastLocation: null as TeamState['lastLocation'],
 };
@@ -63,7 +63,7 @@ export const useProgressStore = create<ProgressStore>((set, get) => {
       currentStopId: state.currentStopId,
       solvedLocationIds: state.solvedLocationIds,
       cleanTileIndexes: state.cleanTileIndexes,
-      collectedLetters: state.collectedLetters,
+      collectedLetterIndexes: state.collectedLetterIndexes,
       finaleComplete: state.finaleComplete,
       lastLocation: state.lastLocation,
     });
