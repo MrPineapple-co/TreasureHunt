@@ -73,6 +73,8 @@ export interface Location {
   tileIndex: number;
   /** ELIXIR letter awarded on solve, if any. Six of the eight stops award one. */
   letter?: string;
+  /** Meters a device must be within to unlock this stop's puzzle. Defaults to DEFAULT_GEOFENCE_RADIUS_M (see lib/geo.ts) if unset. */
+  geofenceRadius?: number;
 }
 
 export interface HuntRoute {
@@ -270,6 +272,9 @@ export const locations: Location[] = [
     coords: { lat: 54.2805720579432, lng: -0.398297965070647 },
     puzzleId: 'hotel-puzzle',
     tileIndex: 6,
+    // Indoor caveat: GPS fixes are unreliable inside the hotel lobby, so this
+    // stop leans on its on-site observation answer as the real backstop —
+    // don't tighten geofenceRadius here expecting GPS alone to gate it.
   },
   {
     id: 'gallery',

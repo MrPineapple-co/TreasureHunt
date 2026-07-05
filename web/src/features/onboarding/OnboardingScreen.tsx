@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/Button';
@@ -12,6 +12,17 @@ export function OnboardingScreen() {
   const navigate = useNavigate();
   const createTeam = useProgressStore((s) => s.createTeam);
   const joinTeam = useProgressStore((s) => s.joinTeam);
+
+  // Ask for location permission up front, at the start of the hunt, rather than
+  // waiting until a puzzle needs a geofence check or the map needs a player dot.
+  useEffect(() => {
+    if (!('geolocation' in navigator)) return;
+    navigator.geolocation.getCurrentPosition(
+      () => {},
+      () => {},
+      { maximumAge: 60000, timeout: 10000 },
+    );
+  }, []);
 
   const [mode, setMode] = useState<Mode>('create');
   const [teamName, setTeamName] = useState('');

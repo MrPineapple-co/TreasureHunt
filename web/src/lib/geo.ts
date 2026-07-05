@@ -2,6 +2,9 @@ import type { LatLng } from '@/data/route.config';
 
 const EARTH_RADIUS_M = 6371000;
 
+/** Default radius (meters) a device must be within to unlock a stop's puzzle, if the stop doesn't set its own. */
+export const DEFAULT_GEOFENCE_RADIUS_M = 40;
+
 function toRad(deg: number): number {
   return (deg * Math.PI) / 180;
 }

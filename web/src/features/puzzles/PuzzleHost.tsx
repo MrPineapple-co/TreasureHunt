@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { getLocation } from '@/lib/routeHelpers';
 import { puzzles } from '@/data/route.config';
 import { isCorrectAnswer } from '@/lib/answer';
+import { formatDistance } from '@/lib/geo';
 import { haptics } from '@/lib/haptics';
 import { playUnlockChime } from '@/lib/sound';
 import { useProgressStore } from '@/store/progressStore';
@@ -11,6 +12,7 @@ import { Button } from '@/components/Button';
 import { Texture } from '@/components/Texture';
 import { puzzleRegistry } from './registry';
 import { AnswerForm } from './types/shared/AnswerForm';
+import { useGeofence } from './useGeofence';
 
 /** Puzzle grain washes out fine image detail — keep it only for puzzles with no picture to read. */
 const IMAGE_PUZZLE_TYPES = new Set(['jigsaw', 'photo', 'tapImage']);
@@ -30,6 +32,7 @@ export function PuzzleHost() {
 
   const location = locationId ? getLocation(locationId) : undefined;
   const puzzle = location ? puzzles.find((p) => p.id === location.puzzleId) : undefined;
+  const geofence = useGeofence(location);
 
   if (!location || !puzzle) {
     return (
@@ -102,23 +105,41 @@ export function PuzzleHost() {
         transition={{ duration: 0.4 }}
         className="z-10 flex-1 space-y-6 px-6 pb-10"
       >
-        {stage === 'puzzle' && (
+        {!geofence.withinRange ? (
+          <div className="space-y-3 text-center">
+            <p className="text-lg italic text-ink-700">{location.blurb}</p>
+            <div className="rounded-md border border-ink-400/30 bg-parchment-50 p-4">
+              <p className="font-display text-2xl text-oxblood-600">
+                {geofence.distanceMeters !== null ? formatDistance(geofence.distanceMeters) : 'No location yet'}
+              </p>
+              <p className="mt-1 text-sm text-ink-600">
+                {geofence.distanceMeters !== null
+                  ? 'Get closer to unlock this stop.'
+                  : 'Turn on location access to unlock this stop.'}
+              </p>
+            </div>
+          </div>
+        ) : (
           <>
-            <p className="text-center text-lg italic text-ink-700">{puzzle.prompt}</p>
-            <PuzzleComponent puzzle={puzzle} onSubmit={handlePuzzleSubmit} />
+            {stage === 'puzzle' && (
+              <>
+                <p className="text-center text-lg italic text-ink-700">{puzzle.prompt}</p>
+                <PuzzleComponent puzzle={puzzle} onSubmit={handlePuzzleSubmit} />
+              </>
+            )}
+
+            {stage === 'followUp' && (
+              <>
+                <p className="text-center text-lg italic text-ink-700">{puzzle.followUpQuestion!.prompt}</p>
+                <AnswerForm onSubmit={handleFollowUpSubmit} />
+              </>
+            )}
+
+            {(wrong || error) && <p className="text-center text-sm text-oxblood-600">{error ?? 'Not quite. Try again.'}</p>}
           </>
         )}
 
-        {stage === 'followUp' && (
-          <>
-            <p className="text-center text-lg italic text-ink-700">{puzzle.followUpQuestion!.prompt}</p>
-            <AnswerForm onSubmit={handleFollowUpSubmit} />
-          </>
-        )}
-
-        {(wrong || error) && <p className="text-center text-sm text-oxblood-600">{error ?? 'Not quite. Try again.'}</p>}
-
-        {stage !== 'done' && (
+        {geofence.withinRange && stage !== 'done' && (
           <div className="space-y-2 border-t border-ink-400/20 pt-4">
             {puzzle.hints.slice(0, hintIndex).map((hint, i) => (
               <motion.p

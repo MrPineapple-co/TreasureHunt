@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { locations, puzzles } from '@/data/route.config';
 import { useProgressStore } from '@/store/progressStore';
+import { getDevBypassGeofence, setDevBypassGeofence } from '@/lib/devFlags';
 
 function DevButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
   return (
@@ -25,6 +26,13 @@ function DevButton({ onClick, children }: { onClick: () => void; children: React
 export function DevScreen() {
   const navigate = useNavigate();
   const progress = useProgressStore();
+  const [bypassGeofence, setBypassGeofence] = useState(getDevBypassGeofence());
+
+  function toggleBypassGeofence() {
+    const next = !bypassGeofence;
+    setDevBypassGeofence(next);
+    setBypassGeofence(next);
+  }
 
   async function solveCurrentStop() {
     const { currentStopId, submitAnswer } = useProgressStore.getState();
@@ -64,6 +72,9 @@ export function DevScreen() {
         <div className="flex flex-wrap gap-2">
           <DevButton onClick={() => progress.reset()}>Forget this device's team (local only)</DevButton>
           <DevButton onClick={fillEverythingButFinale}>Solve current stop repeatedly (ready for finale)</DevButton>
+          <DevButton onClick={toggleBypassGeofence}>
+            {bypassGeofence ? 'Geofence bypass: ON' : 'Geofence bypass: off'}
+          </DevButton>
           <DevButton onClick={() => navigate('/onboarding')}>Onboarding</DevButton>
           <DevButton onClick={() => navigate('/map')}>Map</DevButton>
           <DevButton onClick={() => navigate('/tracker/mosaic')}>Mosaic</DevButton>
