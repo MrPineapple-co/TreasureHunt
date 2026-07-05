@@ -43,7 +43,7 @@ export function HUD({ targetName, tilesClean, tilesTotal, lettersCollected, lett
           <span className="font-display text-lg text-ink-900">
             {lettersCollected}/{lettersTotal}
           </span>
-          <span className="text-[10px] uppercase tracking-widest text-ink-500">Elixir</span>
+          <span className="text-[10px] uppercase tracking-widest text-ink-500">Letters</span>
         </button>
       </div>
     </motion.div>

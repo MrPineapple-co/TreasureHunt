@@ -48,7 +48,7 @@ export function JournalScreen() {
               <h2 className="font-display text-lg text-ink-900">{location.name}</h2>
               {location.letterIndex !== undefined && (
                 <span className="rounded-full bg-gold-400/20 px-2 py-0.5 text-xs uppercase tracking-widest text-gold-600">
-                  Elixir letter: {huntRoute.finalAnswer[location.letterIndex]}
+                  Letter found: {huntRoute.finalAnswer[location.letterIndex]}
                 </span>
               )}
             </div>

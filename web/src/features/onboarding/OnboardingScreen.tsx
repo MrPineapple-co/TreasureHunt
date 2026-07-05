@@ -81,8 +81,7 @@ export function OnboardingScreen() {
         transition={{ delay: 0.18, duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
         className="z-10 mb-8 mt-2 max-w-xs text-center text-base italic text-ink-500"
       >
-        Mara left a letter, a burnt map, and eight pieces of a painting. Someone in this town
-        knows why.
+        A letter, a burnt map, and eight pieces of a painting. Someone in this town knows why.
       </motion.p>
 
       <div className="z-10 mb-6 flex rounded-md border border-ink-400/40 bg-parchment-50 p-1 text-sm">

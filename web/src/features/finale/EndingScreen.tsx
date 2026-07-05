@@ -2,7 +2,6 @@ import { motion } from 'framer-motion';
 import { useProgressStore } from '@/store/progressStore';
 import { Texture } from '@/components/Texture';
 
-// TODO: real content — this is a stub ending so the loop is testable end-to-end pre-beta.
 export function EndingScreen() {
   const teamName = useProgressStore((s) => s.teamName);
 
@@ -25,25 +24,18 @@ export function EndingScreen() {
         transition={{ delay: 0.15 }}
         className="text-gold-shine-dark z-10 font-display text-3xl"
       >
-        The Truth Is Out
+        The Truth Surfaces
       </motion.h1>
-      <motion.p
+      <motion.div
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.25 }}
-        className="z-10 max-w-xs text-base italic text-parchment-100/80"
+        className="z-10 max-w-xs space-y-3 text-base italic text-parchment-100/80"
       >
-        {teamName ?? 'Your team'} restored the painting and named the Elixir. Mara's letter finally makes sense —
-        but that's a story for the full hunt.
-      </motion.p>
-      <motion.p
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.4 }}
-        className="z-10 text-xs uppercase tracking-widest text-gold-400"
-      >
-        End of pre-beta
-      </motion.p>
+        <p>{teamName ?? 'Your team'} restored what they tried to burn.</p>
+        <p>Joseph Paxton&rsquo;s name is clean. The water they killed for has its name again.</p>
+        <p>The letter is finally where it was always meant to go — read, and believed.</p>
+      </motion.div>
     </div>
   );
 }

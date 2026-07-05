@@ -10,6 +10,7 @@ import { playUnlockChime } from '@/lib/sound';
 import { useProgressStore } from '@/store/progressStore';
 import { Button } from '@/components/Button';
 import { Texture } from '@/components/Texture';
+import { Typewriter } from '@/components/Typewriter';
 import { puzzleRegistry } from './registry';
 import { AnswerForm } from './types/shared/AnswerForm';
 import { useGeofence } from './useGeofence';
@@ -34,6 +35,7 @@ export function PuzzleHost() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [photoSaved, setPhotoSaved] = useState(false);
+  const [storySkip, setStorySkip] = useState(false);
 
   const location = locationId ? getLocation(locationId) : undefined;
   const puzzle = location ? puzzles.find((p) => p.id === location.puzzleId) : undefined;
@@ -125,8 +127,13 @@ export function PuzzleHost() {
         className="z-10 flex-1 space-y-6 px-6 pb-10"
       >
         {!geofence.withinRange ? (
-          <div className="space-y-3 text-center">
-            <p className="text-lg italic text-ink-700">{location.blurb}</p>
+          <div className="space-y-3 text-center" onClick={() => setStorySkip(true)}>
+            <Typewriter
+              key={location.id}
+              lines={[location.blurb]}
+              skip={storySkip}
+              lineClassName="text-lg italic text-ink-700"
+            />
             <div className="rounded-md border border-ink-400/30 bg-parchment-50 p-4">
               <p className="font-display text-2xl text-oxblood-600">
                 {geofence.distanceMeters !== null ? formatDistance(geofence.distanceMeters) : 'No location yet'}
@@ -142,6 +149,15 @@ export function PuzzleHost() {
           <>
             {stage === 'puzzle' && (
               <>
+                <div onClick={() => setStorySkip(true)}>
+                  <Typewriter
+                    key={location.id}
+                    lines={[location.blurb]}
+                    skip={storySkip}
+                    className="text-center"
+                    lineClassName="text-base italic text-ink-500"
+                  />
+                </div>
                 <p className="text-center text-lg italic text-ink-700">{puzzle.prompt}</p>
                 <PuzzleComponent puzzle={puzzle} onSubmit={handlePuzzleSubmit} />
               </>
@@ -202,7 +218,7 @@ export function PuzzleHost() {
             <h2 className="text-gold-shine-dark font-display text-3xl">Restored</h2>
             {location.letterIndex !== undefined && (
               <p className="font-display text-xl text-gold-300">
-                Elixir letter earned: <span className="tracking-widest">{huntRoute.finalAnswer[location.letterIndex]}</span>
+                Letter earned: <span className="tracking-widest">{huntRoute.finalAnswer[location.letterIndex]}</span>
               </p>
             )}
 

@@ -1,8 +1,11 @@
 import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
+import { useProgressStore } from '@/store/progressStore';
+import { hasSeen } from '@/lib/seenFlags';
 
 // Route-level code splitting — each screen (and the map/puzzle chunks it
 // pulls in) only downloads when the player actually navigates there.
+const IntroScreen = lazy(() => import('@/features/intro/IntroScreen').then((m) => ({ default: m.IntroScreen })));
 const OnboardingScreen = lazy(() => import('@/features/onboarding/OnboardingScreen').then((m) => ({ default: m.OnboardingScreen })));
 const MapScreen = lazy(() => import('@/features/map/MapScreen').then((m) => ({ default: m.MapScreen })));
 const JournalScreen = lazy(() => import('@/features/journal/JournalScreen').then((m) => ({ default: m.JournalScreen })));
@@ -20,11 +23,19 @@ function RouteFallback() {
   return <div className="flex h-full items-center justify-center bg-parchment-100" />;
 }
 
+/** First run (no team yet, intro not seen) lands on the intro; everyone else skips straight to onboarding. */
+function RootRedirect() {
+  const teamId = useProgressStore((s) => s.teamId);
+  if (!teamId && !hasSeen('intro')) return <Navigate to="/intro" replace />;
+  return <Navigate to="/onboarding" replace />;
+}
+
 export function AppRoutes() {
   return (
     <Suspense fallback={<RouteFallback />}>
       <Routes>
-        <Route path="/" element={<Navigate to="/onboarding" replace />} />
+        <Route path="/" element={<RootRedirect />} />
+        <Route path="/intro" element={<IntroScreen />} />
         <Route path="/onboarding" element={<OnboardingScreen />} />
         <Route path="/map" element={<MapScreen />} />
         <Route path="/journal" element={<JournalScreen />} />

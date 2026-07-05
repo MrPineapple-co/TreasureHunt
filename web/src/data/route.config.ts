@@ -47,7 +47,7 @@ export type PuzzleType = 'jigsaw' | 't9' | 'photo' | 'observe' | 'tapImage' | 'c
 export interface Puzzle {
   id: string;
   type: PuzzleType;
-  /** Mara's prompt/clue text, shown above the puzzle UI. */
+  /** The narrator's prompt/clue text, shown above the puzzle UI. */
   prompt: string;
   /** Puzzle-specific payload — shape depends on `type`, see features/puzzles/types/*. */
   data: Record<string, unknown>;
@@ -65,7 +65,7 @@ export interface Puzzle {
 export interface Location {
   id: string;
   name: string;
-  /** Mara's in-character flavor text shown in the location bottom sheet. */
+  /** The narrator's typewriter story beat, shown when this stop's sheet/puzzle opens. */
   blurb: string;
   coords: LatLng;
   puzzleId: string;
@@ -125,7 +125,7 @@ export const puzzles: Puzzle[] = [
   {
     id: 'station-puzzle',
     type: 'observe',
-    prompt: 'Mara says the longest bench in England has watched every arrival since 1876. How many iron handles run along its back?',
+    prompt: 'The longest bench in England has watched every arrival since 1876. How many iron handles run along its back?',
     data: {},
     answer: '32',
     hints: [
@@ -193,10 +193,10 @@ export const puzzles: Puzzle[] = [
     type: 'photo',
     prompt: 'The library holds a newspaper article with one detail blacked out. Find the real article on display and read what\'s missing.',
     data: {
-      // TODO: OWNER — photo of the article exactly as displayed in-app, redaction and all
-      referenceImage: '/assets/story/mara-letter.jpg',
+      // TODO: OWNER — confirm this is the article exactly as displayed in-app, redaction and all
+      referenceImage: '/assets/puzzles/LibraryPuzzle.jpg',
     },
-    answer: '1876', // TODO: OWNER — the real value hidden behind the redaction
+    answer: '1876', // Owner-confirmed: the year hidden behind the redaction
     hints: [
       'The article can be found in the local topic files about the spa.',
       'The redacted 4 digit number is what you need to find on the physical copy.',
@@ -221,7 +221,7 @@ export const puzzles: Puzzle[] = [
   {
     id: 'gallery-puzzle',
     type: 'stub',
-    prompt: 'Find "Sic transit gloria mundi" — Mara is certain she knows the hand that painted it. Name the artist.',
+    prompt: 'Find "Sic transit gloria mundi." Name the hand that painted it.',
     data: {},
     answer: ['grimshaw', 'john atkinson grimshaw'],
     hints: [
@@ -243,7 +243,8 @@ export const locations: Location[] = [
   {
     id: 'church',
     name: 'St Martin-on-the-Hill',
-    blurb: 'Mara: "The fire took the roof but spared the glass. Someone wanted it found."',
+    blurb:
+      '1871. They sold this town\'s water as a cure, and it nearly killed the man who would be king — typhoid, in his glass. He lived. So they gave thanks in coloured glass, here. Rebuild the window. Then stand before the real one, and tell me what the fire left out.',
     coords: { lat: 54.2747933108324, lng: -0.4012013719245072 },
     puzzleId: 'church-puzzle',
     tileIndex: 0,
@@ -253,7 +254,8 @@ export const locations: Location[] = [
   {
     id: 'station',
     name: 'The Longest Bench',
-    blurb: 'Mara: "A century of arrivals and farewells, carved into one unbroken seat."',
+    blurb:
+      'She waited on the longest bench in England the morning the Spa burned — watching who arrived, and who ran. Sit where she sat. Count what a hundred and fifty years hasn\'t changed.',
     coords: { lat: 54.279700383703386, lng: -0.4055935721961136 },
     puzzleId: 'station-puzzle',
     tileIndex: 1,
@@ -264,7 +266,7 @@ export const locations: Location[] = [
     id: 'phone',
     name: 'The Red Phone Booth',
     blurb:
-      'Mara: "That\'s the number Paxton dialled. The Prince — they call him \'Bertie\' — was poisoned, and Paxton\'s been chasing the Corporation ever since."',
+      'The night before the fire, a man stood in this box and dialled a number he was never meant to have — a private line to the palace. He was trying to warn "Bertie." Work the dial. See who he was calling.',
     coords: { lat:54.28039776154972, lng: -0.4056614073431509 },
     puzzleId: 'phone-puzzle',
     tileIndex: 2,
@@ -273,7 +275,8 @@ export const locations: Location[] = [
   {
     id: 'mural',
     name: 'Seafront Mural',
-    blurb: 'Mara: "He painted the town from memory, near the end. Look him in the eye."',
+    blurb:
+      'The town painted its benefactors on this wall in gold. One was a banker who moved the Corporation\'s money and lit nothing with his own hands — that\'s how the worst of them work. Find him. The key will name him.',
     coords: { lat: 54.28083754658749, lng: -0.39708059936253415 },
     puzzleId: 'mural-puzzle',
     tileIndex: 3,
@@ -282,7 +285,8 @@ export const locations: Location[] = [
   {
     id: 'timpson',
     name: 'Timpson / Wee Andy',
-    blurb: 'Mara: "Andy has kept perfect time outside this shop since before your grandmother\'s day."',
+    blurb:
+      'A watch in this window stopped one morning and was never wound again. It reads the minute the Spa caught — the minute this town agreed to stop asking why. Set the hands to match.',
     coords: { lat: 54.28198773101192, lng: -0.40148312118784835 },
     puzzleId: 'timpson-puzzle',
     tileIndex: 4,
@@ -291,7 +295,8 @@ export const locations: Location[] = [
   {
     id: 'library',
     name: 'Scarborough Library',
-    blurb: 'Mara: "Every book in this town owes its shelf to the day this stone was laid."',
+    blurb:
+      'The papers called it an accident and moved on. But the local files keep what the headlines dropped. Find the cutting they inked over. The number they hid is the year they\'d rather you forgot.',
     coords: { lat: 54.28108553692157, lng: -0.4013405502582063 },
     puzzleId: 'library-puzzle',
     tileIndex: 5,
@@ -300,7 +305,8 @@ export const locations: Location[] = [
   {
     id: 'hotel',
     name: 'The Grand Hotel',
-    blurb: 'Mara: "The booth pointed here. Whatever it is, it\'s waiting inside."',
+    blurb:
+      'This is where they dined while the Spa still smoked. Three crests hang above the stair. Read them in the order they hang — then count the lions the Corporation quietly filed off one of them.',
     coords: { lat: 54.2805720579432, lng: -0.398297965070647 },
     puzzleId: 'hotel-puzzle',
     tileIndex: 6,
@@ -312,7 +318,8 @@ export const locations: Location[] = [
   {
     id: 'gallery',
     name: 'Scarborough Art Gallery',
-    blurb: 'Mara: "Seven pieces restored. The gallery holds the eighth — but only once you\'ve earned the right to see it."',
+    blurb:
+      'You\'ve rebuilt his picture from fragments scattered across this town. Now stand before the thing itself — the fire, painted before the ash was cold, the guilty hidden in the smoke. Name the hand that made it, and it\'s yours.',
     coords: { lat: 54.27876135317983, lng: -0.4015320715042106 },
     puzzleId: 'gallery-puzzle',
     tileIndex: 7,
@@ -321,7 +328,8 @@ export const locations: Location[] = [
   {
     id: 'spa',
     name: 'The Spa',
-    blurb: 'Mara: "Eight tiles clean. Six letters found. Whatever the truth is, it\'s in here."',
+    blurb:
+      'Here it stood. Here it burned. Everything they drowned, you\'ve raised. One word is left — the thing they poisoned a town and killed a Spa to keep selling. Say it, and let the record finally read true.',
     coords: { lat: 54.27699380031567, lng: -0.3981675576653016 },
     puzzleId: 'stub', // Finale uses the Scrambler screen (features/finale), not the puzzle host.
     tileIndex: -1,

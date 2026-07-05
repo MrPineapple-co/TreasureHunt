@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { huntRoute, locations, puzzles } from '@/data/route.config';
 import { useProgressStore } from '@/store/progressStore';
 import { getDevBypassGeofence, setDevBypassGeofence } from '@/lib/devFlags';
+import { clearSeen } from '@/lib/seenFlags';
 
 /** puzzle.answer can be a single string or a list of accepted variants — pick/display accordingly. */
 function firstOf(answer: string | string[]): string {
@@ -84,10 +85,18 @@ export function DevScreen() {
           <DevButton onClick={toggleBypassGeofence}>
             {bypassGeofence ? 'Geofence bypass: ON' : 'Geofence bypass: off'}
           </DevButton>
+          <DevButton
+            onClick={() => {
+              clearSeen('intro');
+              navigate('/intro');
+            }}
+          >
+            Replay intro
+          </DevButton>
           <DevButton onClick={() => navigate('/onboarding')}>Onboarding</DevButton>
           <DevButton onClick={() => navigate('/map')}>Map</DevButton>
           <DevButton onClick={() => navigate('/tracker/mosaic')}>Mosaic</DevButton>
-          <DevButton onClick={() => navigate('/tracker/elixir')}>Elixir</DevButton>
+          <DevButton onClick={() => navigate('/tracker/elixir')}>Water of Life letters</DevButton>
           <DevButton onClick={() => navigate('/finale')}>Finale</DevButton>
           <DevButton onClick={() => navigate('/ending')}>Ending</DevButton>
         </div>
