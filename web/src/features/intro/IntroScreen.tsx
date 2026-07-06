@@ -6,7 +6,7 @@ import { markSeen } from '@/lib/seenFlags';
 
 const PHASES: string[][] = [
   [
-    "In 2021, a painting came to me for cleaning — a harbour fire, painted from life in 1876.",
+    "In 2021, a painting came to me for cleaning — a harbour fire, painted from life more than a century ago.",
     "Under the varnish, faces surfaced that the painter never admitted were there.",
     "And behind the canvas, sealed for a hundred and fifty years: a letter that was never sent.",
     "It spoke of poisoned water. A prince who nearly died of it. And a fire lit to bury both — with an innocent man's name nailed to the blame.",

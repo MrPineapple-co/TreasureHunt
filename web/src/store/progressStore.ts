@@ -26,6 +26,8 @@ interface ProgressStore {
   submitAnswer: (locationId: string, answer: string, followUpAnswer?: string) => Promise<SubmitResult>;
   submitFinale: () => Promise<SubmitResult>;
   reportLocation: (lat: number, lng: number) => Promise<void>;
+  /** Un-solves everything for the current team — for testing, so any stop can be replayed. */
+  resetProgress: () => Promise<SubmitResult>;
   reset: () => Promise<void>;
 }
 
@@ -140,6 +142,18 @@ export const useProgressStore = create<ProgressStore>((set, get) => {
         return { ok: true };
       } catch (err) {
         return { ok: false, error: err instanceof ApiError ? err.message : 'Could not complete the finale' };
+      }
+    },
+
+    resetProgress: async () => {
+      const { teamId, playerId } = get();
+      if (!teamId || !playerId) return { ok: false, error: 'Not on a team' };
+      try {
+        const state = await teamApi.resetProgress(teamId, playerId);
+        applyState(state);
+        return { ok: true };
+      } catch (err) {
+        return { ok: false, error: err instanceof ApiError ? err.message : 'Could not reset progress' };
       }
     },
 

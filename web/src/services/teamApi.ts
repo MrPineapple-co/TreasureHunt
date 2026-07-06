@@ -81,6 +81,14 @@ export const teamApi = {
     });
   },
 
+  /** Un-solves everything for this team — for testing, so any stop can be replayed. */
+  resetProgress(teamId: string, playerId: string) {
+    return request<TeamState>(`/teams/${teamId}/reset`, {
+      method: 'POST',
+      body: JSON.stringify({ playerId }),
+    });
+  },
+
   /**
    * Polls for state changes; returns an unsubscribe function. SSE (the
    * server's /stream route) would be instant, but Cloudflare Quick Tunnels

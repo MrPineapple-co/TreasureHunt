@@ -102,6 +102,15 @@ function DevPanel() {
           <DevButton onClick={() => progress.reset()}>Forget this device's team (local only)</DevButton>
           <DevButton onClick={joinDevTeam}>{joining ? 'Joining…' : 'Join Dev Team'}</DevButton>
           <DevButton onClick={fillEverythingButFinale}>Solve current stop repeatedly (ready for finale)</DevButton>
+          <DevButton
+            onClick={async () => {
+              if (!confirm("Reset this team's progress? Un-solves every stop so you can replay any puzzle. Cannot be undone."))
+                return;
+              await progress.resetProgress();
+            }}
+          >
+            Reset progress (replay any puzzle)
+          </DevButton>
           <DevButton onClick={toggleBypassGeofence}>
             {bypassGeofence ? 'Geofence bypass: ON' : 'Geofence bypass: off'}
           </DevButton>

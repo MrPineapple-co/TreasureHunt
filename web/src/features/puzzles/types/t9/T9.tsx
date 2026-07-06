@@ -6,12 +6,15 @@ import type { PuzzleComponentProps } from '../../registry';
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
 /**
- * The decoding itself happens physically on-site — the team stands at the
- * phone booth and works the number out on its real T9 dial pad. All the
- * app needs to do is take the word they landed on, letter by letter,
- * rather than handing them a free-text field.
+ * The decoding itself happens physically on-site — the team dials the
+ * number shown below (puzzle.data.digits) on the booth's real T9 dial pad
+ * and works out the word by cycling through each digit's letters on the
+ * actual handset. All the app needs to do is take the word they landed on,
+ * letter by letter, rather than handing them a free-text field.
  */
-export function T9({ onSubmit }: PuzzleComponentProps) {
+export function T9({ puzzle, onSubmit }: PuzzleComponentProps) {
+  const digits = (puzzle.data.digits as string | undefined)?.trim();
+  const digitGroups = digits ? digits.split(/\s+/) : [];
   const [letters, setLetters] = useState<string[]>([]);
 
   function pressLetter(letter: string) {
@@ -25,6 +28,10 @@ export function T9({ onSubmit }: PuzzleComponentProps) {
   return (
     <div className="space-y-6">
       <img src="/assets/puzzles/Phonebooths.png" alt="" className="mx-auto h-20 w-auto object-contain" />
+
+      {digitGroups.length > 0 && (
+        <p className="text-center font-display text-lg tracking-[0.3em] text-ink-700">{digitGroups.join('  ')}</p>
+      )}
 
       <div className="flex min-h-[2.75rem] flex-wrap justify-center gap-1.5 border-b-2 border-ink-400/30 pb-3">
         {letters.length === 0 && <p className="text-sm text-ink-400">Spell out what the dial pad gave you.</p>}

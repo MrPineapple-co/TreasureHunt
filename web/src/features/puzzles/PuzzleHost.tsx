@@ -244,43 +244,49 @@ export function PuzzleHost() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-ink-900/90 px-8 text-center"
+            className="fixed inset-0 z-50 overflow-y-auto bg-ink-900/90"
           >
-            <motion.img
-              src="/assets/brand/wax-seal.svg"
-              alt=""
-              width={88}
-              height={88}
-              initial={{ scale: 0, rotate: -20 }}
-              animate={{ scale: 1, rotate: 0 }}
-              transition={{ type: 'spring', stiffness: 220, damping: 14 }}
-            />
-            <h2 className="text-gold-shine-dark font-display text-3xl">Restored</h2>
+            {/* min-h-full (not h-full + justify-center on the scroll container itself) so
+                content taller than the screen stays scrollable instead of having its top
+                clipped — a flexbox quirk when centering overflowing content directly in
+                the scrolling element. */}
+            <div className="flex min-h-full flex-col items-center justify-center gap-6 px-8 py-8 text-center">
+              <motion.img
+                src="/assets/brand/wax-seal.svg"
+                alt=""
+                width={88}
+                height={88}
+                initial={{ scale: 0, rotate: -20 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={{ type: 'spring', stiffness: 220, damping: 14 }}
+              />
+              <h2 className="text-gold-shine-dark font-display text-3xl">Restored</h2>
 
-            {preSolveTiles && location.tileIndex >= 0 && (
-              <div className="w-full max-w-[220px]">
-                <Mosaic cleanTileIndexes={cleanTileIndexes} previousCleanTileIndexes={preSolveTiles} />
-              </div>
-            )}
+              {preSolveTiles && location.tileIndex >= 0 && (
+                <div className="w-full max-w-[220px]">
+                  <Mosaic cleanTileIndexes={cleanTileIndexes} previousCleanTileIndexes={preSolveTiles} />
+                </div>
+              )}
 
-            {location.letterIndex !== undefined && preSolveLetters && (
-              <Elixir collectedLetterIndexes={collectedLetterIndexes} previousLetterIndexes={preSolveLetters} />
-            )}
+              {location.letterIndex !== undefined && preSolveLetters && (
+                <Elixir collectedLetterIndexes={collectedLetterIndexes} previousLetterIndexes={preSolveLetters} />
+              )}
 
-            {location.reward && location.reward.showOn !== 'arrival' && showReward && (
-              <RewardCard title={location.reward.title} body={location.reward.body} image={location.reward.image} />
-            )}
+              {location.reward && location.reward.showOn !== 'arrival' && showReward && (
+                <RewardCard title={location.reward.title} body={location.reward.body} image={location.reward.image} />
+              )}
 
-            {location.scrapbookStep && !photoSaved && (
-              <PhotoCapture prompt={location.scrapbookStep.prompt} onCaptured={handleScrapbookPhoto} />
-            )}
-            {location.scrapbookStep && photoSaved && (
-              <p className="text-sm text-gold-300">Saved to your scrapbook.</p>
-            )}
+              {location.scrapbookStep && !photoSaved && (
+                <PhotoCapture prompt={location.scrapbookStep.prompt} onCaptured={handleScrapbookPhoto} />
+              )}
+              {location.scrapbookStep && photoSaved && (
+                <p className="text-sm text-gold-300">Saved to your scrapbook.</p>
+              )}
 
-            <Button variant="secondary" onClick={() => navigate('/map')}>
-              Continue
-            </Button>
+              <Button variant="secondary" onClick={() => navigate('/map')}>
+                Continue
+              </Button>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

@@ -207,6 +207,19 @@ export function submitAnswer({ teamId, playerId, locationId, answer, followUpAns
   return next;
 }
 
+/** Un-solves everything for a team (keeps its field_order/seal/name) so a tester can replay any stop repeatedly. */
+export function resetProgress(teamId: string, playerId: string): TeamState {
+  requirePlayerOnTeam(teamId, playerId);
+  db.prepare(
+    `UPDATE teams SET solved_location_ids = '[]', clean_tile_indexes = '[]', collected_letter_indexes = '[]',
+     stop_solved_at = '{}', finale_complete = 0, finished_at = NULL WHERE id = ?`,
+  ).run(teamId);
+  const next = getTeamState(teamId);
+  publishTeamState(teamId, next);
+  broadcastLeaderboard();
+  return next;
+}
+
 export function submitFinale(teamId: string, playerId: string): TeamState {
   requirePlayerOnTeam(teamId, playerId);
   const state = getTeamState(teamId);

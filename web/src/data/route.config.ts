@@ -133,7 +133,7 @@ export const puzzles: Puzzle[] = [
   {
     id: 'station-puzzle',
     type: 'observe',
-    prompt: 'The longest bench in England has watched every arrival since 1876. How many iron handles run along its back?',
+    prompt: 'The longest bench in England has watched every arrival since Victorian times. How many iron handles run along its back?',
     data: {
       referenceImage: '/assets/puzzles/TrainStationBenchPuzzle.jpg',
     },
@@ -147,12 +147,13 @@ export const puzzles: Puzzle[] = [
   {
     id: 'phone-puzzle',
     type: 't9',
-    // Decoding happens physically on-site: the booth's real dial pad has a
-    // number scratched into it, and the team works out the word by cycling
-    // through each digit's letters on the actual handset (2=ABC 3=DEF 7=PQRS
-    // 8=TUV 4=GHI 3=DEF -> "237843" -> B-E-R-T-I-E). The app only needs the
-    // resulting word — see types/t9/T9.tsx's A-Z letter grid.
-    prompt: 'The receiver still holds a number, pressed into the dust. Work the dial pad and decode where it rings.',
+    // The booth's real dial pad is the decoder — the team dials `digits`
+    // below on the actual handset and works out the word by cycling
+    // through each digit's letters there (2=ABC 3=DEF 7=PQRS 8=TUV 4=GHI
+    // 3=DEF -> "22 33 777 8 444 33" -> B-E-R-T-I-E). The app just shows the
+    // number (so it no longer needs to be found/read on-site) and takes the
+    // resulting word via an A-Z grid — see types/t9/T9.tsx.
+    prompt: 'Dial the number you see here on the phone, and type what it spelled.',
     data: {
       digits: '22 33 777 8 444 33',
     },
@@ -266,7 +267,7 @@ export const locations: Location[] = [
     puzzleId: 'church-puzzle',
     tileIndex: 0,
     letterIndex: 0, // 'E'
-    
+    scrapbookStep: { prompt: 'Get your team in front of the real vestry window, now that you\'ve spotted what the fire took.' },
   },
   {
     id: 'station',
@@ -277,17 +278,18 @@ export const locations: Location[] = [
     puzzleId: 'station-puzzle',
     tileIndex: 1,
     letterIndex: 1, // 'L'
-    scrapbookStep: { prompt: 'Photograph the bench — get as much of its length in frame as you can.' },
+    scrapbookStep: { prompt: 'Get your team on the longest bench in England.' },
   },
   {
     id: 'phone',
     name: 'The Red Phone Booth',
     blurb:
-      'The night before the fire, a man stood in this box and dialled a number he was never meant to have — a private line to the palace. He was trying to warn "Bertie." Work the dial. See who he was calling.',
+      'The night before the fire, a man stood in this box and dialled a number he was never meant to have — a private line to the palace. He was trying to warn the prince. Work the dial. See who he was calling.',
     coords: { lat:54.28039776154972, lng: -0.4056614073431509 },
     puzzleId: 'phone-puzzle',
     tileIndex: 2,
     letterIndex: 2, // 'I' (first of two)
+    scrapbookStep: { prompt: 'Squeeze your team into the phone booth for a photo.' },
   },
   {
     id: 'mural',
@@ -298,9 +300,10 @@ export const locations: Location[] = [
     puzzleId: 'mural-puzzle',
     tileIndex: 3,
     letterIndex: 3, // 'X'
+    scrapbookStep: { prompt: 'Get your team in front of the mural, now that you\'ve found him among the gold.' },
     reward: {
       title: 'Central Tramway',
-      body: 'One ascent. Take the cliff tram up — save your legs.',
+      body: 'One ascent. Take the cliff tram up — save your legs. Show this ticket to travel.',
       image: '/assets/puzzles/TramTicket.png',
     },
   },
@@ -313,6 +316,7 @@ export const locations: Location[] = [
     puzzleId: 'timpson-puzzle',
     tileIndex: 4,
     letterIndex: 4, // 'I' (second of two)
+    scrapbookStep: { prompt: 'Get your team by Wee Andy\'s window and his stopped watch.' },
   },
   {
     id: 'library',
@@ -323,6 +327,7 @@ export const locations: Location[] = [
     puzzleId: 'library-puzzle',
     tileIndex: 5,
     letterIndex: 5, // 'R'
+    scrapbookStep: { prompt: 'Get your team with the redacted article you found.' },
   },
   {
     id: 'hotel',
@@ -335,7 +340,7 @@ export const locations: Location[] = [
     // Indoor caveat: GPS fixes are unreliable inside the hotel lobby, so this
     // stop leans on its on-site observation answer as the real backstop —
     // don't tighten geofenceRadius here expecting GPS alone to gate it.
-    scrapbookStep: { prompt: 'Find the miniature Grand Hotel in the glass case and photograph it.' },
+    scrapbookStep: { prompt: 'Find the miniature Grand Hotel in the glass case, and get your team next to it.' },
   },
   {
     id: 'gallery',
@@ -345,10 +350,10 @@ export const locations: Location[] = [
     coords: { lat: 54.27876135317983, lng: -0.4015320715042106 },
     puzzleId: 'gallery-puzzle',
     tileIndex: 7,
-    scrapbookStep: { prompt: 'Photograph "Sic transit gloria mundi" now that you know its name.' },
+    scrapbookStep: { prompt: 'Get your team in front of "Sic transit gloria mundi," now that you know its name.' },
     reward: {
       title: 'Gallery Admission',
-      body: 'One entry. They\'re expecting you.',
+      body: 'One entry. They\'re expecting you. Show this ticket to enter.',
       image: '/assets/puzzles/GalleryEntry.png',
       showOn: 'arrival',
     },

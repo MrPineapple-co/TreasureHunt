@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 
 interface PhotoCaptureProps {
-  /** Shown as a title/tooltip only — the on-screen invite stays a single generic line by design. */
+  /** The specific photo op for this stop (e.g. "Photograph the bench") — shown on screen, not just a hover tooltip. */
   prompt?: string;
   onCaptured: (photo: Blob) => void;
 }
@@ -15,7 +15,7 @@ function CameraGlyph() {
   );
 }
 
-/** Understated, opt-in nudge — never a blocking modal, just a quiet one-line invite with a small camera affordance. */
+/** Understated, opt-in nudge — never a blocking modal, just a quiet invite with a small camera affordance. */
 export function PhotoCapture({ prompt, onCaptured }: PhotoCaptureProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -26,15 +26,18 @@ export function PhotoCapture({ prompt, onCaptured }: PhotoCaptureProps) {
   }
 
   return (
-    <button
-      type="button"
-      title={prompt}
-      onClick={() => inputRef.current?.click()}
-      className="mx-auto flex items-center gap-2 rounded-full border border-parchment-100/20 bg-parchment-100/5 px-4 py-2 text-xs text-parchment-100/70"
-    >
-      <CameraGlyph />
-      <span>Keep this? Add it to your scrapbook.</span>
-      <input ref={inputRef} type="file" accept="image/*" capture="environment" onChange={handleChange} className="hidden" />
-    </button>
+    <div className="mx-auto flex flex-col items-center gap-2">
+      {prompt && <p className="max-w-xs text-center text-xs italic text-parchment-100/70">{prompt}</p>}
+      <button
+        type="button"
+        onClick={() => inputRef.current?.click()}
+        className="mx-auto flex items-center gap-2 rounded-full border border-parchment-100/20 bg-parchment-100/5 px-4 py-2 text-xs text-parchment-100/70"
+      >
+        <CameraGlyph />
+        <span>Save this memory to your scrapbook!</span>
+        {/* Front camera by default — these are team photos now, not landmark photos. */}
+        <input ref={inputRef} type="file" accept="image/*" capture="user" onChange={handleChange} className="hidden" />
+      </button>
+    </div>
   );
 }

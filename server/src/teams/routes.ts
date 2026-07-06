@@ -1,5 +1,15 @@
 import type { FastifyInstance } from 'fastify';
-import { TeamError, createTeam, getTeamState, joinTeam, requirePlayerOnTeam, submitAnswer, submitFinale, updateLocation } from './store';
+import {
+  TeamError,
+  createTeam,
+  getTeamState,
+  joinTeam,
+  requirePlayerOnTeam,
+  resetProgress,
+  submitAnswer,
+  submitFinale,
+  updateLocation,
+} from './store';
 import { subscribeTeamState } from './events';
 
 function sendTeamError(reply: import('fastify').FastifyReply, err: unknown) {
@@ -85,6 +95,20 @@ export function registerTeamRoutes(app: FastifyInstance) {
       const { playerId, lat, lng } = req.body ?? ({} as never);
       try {
         reply.send(updateLocation(teamId, playerId, lat, lng));
+      } catch (err) {
+        sendTeamError(reply, err);
+      }
+    },
+  );
+
+  /** Un-solves everything for this team, for testing — any player on the team can trigger it for their own team. */
+  app.post<{ Params: { teamId: string }; Body: { playerId: string } }>(
+    '/api/teams/:teamId/reset',
+    async (req, reply) => {
+      const { teamId } = req.params;
+      const { playerId } = req.body ?? ({} as never);
+      try {
+        reply.send(resetProgress(teamId, playerId));
       } catch (err) {
         sendTeamError(reply, err);
       }
