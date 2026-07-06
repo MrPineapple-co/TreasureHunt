@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { env } from '../env';
-import { getLeaderboard } from '../teams/store';
+import { TeamError, deleteAllTeams, deleteTeam, getLeaderboard } from '../teams/store';
 import { subscribeLeaderboard } from '../teams/events';
 
 /** Rejects unless the caller presents the configured ADMIN_KEY (header or query) — and refuses everyone if it isn't set at all. */
@@ -19,6 +19,28 @@ export function registerMonitorRoutes(app: FastifyInstance) {
   app.get('/api/monitor', async (req, reply) => {
     if (!isAuthorized(req)) return reject(reply);
     reply.send(getLeaderboard());
+  });
+
+  /** Removes one team (and its players) — for the organizer to clear a mis-created or test team. */
+  app.delete<{ Params: { teamId: string } }>('/api/monitor/teams/:teamId', async (req, reply) => {
+    if (!isAuthorized(req)) return reject(reply);
+    try {
+      deleteTeam(req.params.teamId);
+      reply.send({ ok: true });
+    } catch (err) {
+      if (err instanceof TeamError) {
+        reply.code(err.status).send({ error: err.message });
+        return;
+      }
+      throw err;
+    }
+  });
+
+  /** Wipes every team and player — for starting a fresh event. */
+  app.delete('/api/monitor/teams', async (req, reply) => {
+    if (!isAuthorized(req)) return reject(reply);
+    deleteAllTeams();
+    reply.send({ ok: true });
   });
 
   app.get('/api/monitor/stream', async (req, reply) => {

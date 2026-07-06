@@ -1,5 +1,31 @@
 import type { TeamState } from './teamApi';
 
+/**
+ * Repeatedly calls `fetchOnce` and reports results; returns an unsubscribe
+ * function. SSE (the server's /stream routes) would be instant, but
+ * Cloudflare Quick Tunnels don't reliably deliver long-lived streaming
+ * responses — the connection opens fine but no bytes ever arrive. Polling
+ * works over any proxy.
+ */
+function poll<T>(fetchOnce: () => Promise<T>, onUpdate: (value: T) => void, intervalMs = 3000): () => void {
+  let cancelled = false;
+  async function tick() {
+    if (cancelled) return;
+    try {
+      const value = await fetchOnce();
+      if (!cancelled) onUpdate(value);
+    } catch {
+      // Transient network hiccup — the next tick retries.
+    }
+  }
+  void tick();
+  const interval = setInterval(tick, intervalMs);
+  return () => {
+    cancelled = true;
+    clearInterval(interval);
+  };
+}
+
 export const leaderboardApi = {
   async getLeaderboard(): Promise<TeamState[]> {
     const res = await fetch('/api/leaderboard');
@@ -7,11 +33,8 @@ export const leaderboardApi = {
     return res.json();
   },
 
-  /** Opens an SSE connection; returns an unsubscribe function. */
   subscribeLeaderboard(onUpdate: (teams: TeamState[]) => void): () => void {
-    const source = new EventSource('/api/leaderboard/stream');
-    source.onmessage = (event) => onUpdate(JSON.parse(event.data) as TeamState[]);
-    return () => source.close();
+    return poll(() => leaderboardApi.getLeaderboard(), onUpdate);
   },
 };
 
@@ -22,10 +45,20 @@ export const monitorApi = {
     return res.json();
   },
 
-  /** Opens an SSE connection (admin key passed as a query param — EventSource can't set headers); returns an unsubscribe function. */
   subscribeMonitor(adminKey: string, onUpdate: (teams: TeamState[]) => void): () => void {
-    const source = new EventSource(`/api/monitor/stream?key=${encodeURIComponent(adminKey)}`);
-    source.onmessage = (event) => onUpdate(JSON.parse(event.data) as TeamState[]);
-    return () => source.close();
+    return poll(() => monitorApi.getMonitor(adminKey), onUpdate);
+  },
+
+  async deleteTeam(adminKey: string, teamId: string): Promise<void> {
+    const res = await fetch(`/api/monitor/teams/${encodeURIComponent(teamId)}`, {
+      method: 'DELETE',
+      headers: { 'x-admin-key': adminKey },
+    });
+    if (!res.ok) throw new Error(res.status === 401 ? 'Invalid admin key' : 'Could not delete team');
+  },
+
+  async deleteAllTeams(adminKey: string): Promise<void> {
+    const res = await fetch('/api/monitor/teams', { method: 'DELETE', headers: { 'x-admin-key': adminKey } });
+    if (!res.ok) throw new Error(res.status === 401 ? 'Invalid admin key' : 'Could not clear teams');
   },
 };

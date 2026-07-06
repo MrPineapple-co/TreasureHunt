@@ -46,10 +46,9 @@ export function AppRoutes() {
         <Route path="/ending" element={<EndingScreen />} />
         <Route path="/scrapbook" element={<ScrapbookScreen />} />
         <Route path="/leaderboard" element={<LeaderboardScreen />} />
-        {/* Not linked from anywhere — reach it directly with the ADMIN_KEY the server was started with. */}
+        {/* Neither /monitor nor /dev is linked from anywhere — both require the ADMIN_KEY the server was started with. */}
         <Route path="/monitor" element={<MonitorScreen />} />
-        {/* Dev-only puzzle jump list — guarded so it doesn't exist as a route in production builds. */}
-        {import.meta.env.DEV && <Route path="/dev" element={<DevScreen />} />}
+        <Route path="/dev" element={<DevScreen />} />
         <Route path="*" element={<Navigate to="/onboarding" replace />} />
       </Routes>
     </Suspense>

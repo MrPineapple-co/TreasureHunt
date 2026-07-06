@@ -80,12 +80,28 @@ export const teamApi = {
     });
   },
 
-  /** Opens an SSE connection; returns an unsubscribe function. */
+  /**
+   * Polls for state changes; returns an unsubscribe function. SSE (the
+   * server's /stream route) would be instant, but Cloudflare Quick Tunnels
+   * don't reliably deliver long-lived streaming responses — the connection
+   * opens fine but no bytes ever arrive. Polling works over any proxy.
+   */
   subscribe(teamId: string, playerId: string, onState: (state: TeamState) => void): () => void {
-    const source = new EventSource(`/api/teams/${teamId}/stream?playerId=${encodeURIComponent(playerId)}`);
-    source.onmessage = (event) => {
-      onState(JSON.parse(event.data) as TeamState);
+    let cancelled = false;
+    async function poll() {
+      if (cancelled) return;
+      try {
+        const state = await teamApi.getState(teamId, playerId);
+        if (!cancelled) onState(state);
+      } catch {
+        // Transient network hiccup — the next poll retries.
+      }
+    }
+    void poll();
+    const interval = setInterval(poll, 3000);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
     };
-    return () => source.close();
   },
 };

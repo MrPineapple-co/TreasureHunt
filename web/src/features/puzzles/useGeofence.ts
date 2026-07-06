@@ -14,16 +14,19 @@ export interface GeofenceStatus {
 
 /** Live (re-checks as the device moves) distance gate for a stop's puzzle. Safe to call with `undefined` (unknown route). */
 export function useGeofence(location: Location | undefined): GeofenceStatus {
-  const position = usePlayerLocation();
+  const bypass = getDevBypassGeofence();
+  // Skip watching real geolocation entirely while bypassed, so testing via
+  // /dev never triggers the browser's location permission prompt.
+  const position = usePlayerLocation(!bypass);
   const radiusMeters = location?.geofenceRadius ?? DEFAULT_GEOFENCE_RADIUS_M;
 
   return useMemo(() => {
     if (!location) return { withinRange: false, distanceMeters: null, radiusMeters };
-    if (getDevBypassGeofence()) {
+    if (bypass) {
       return { withinRange: true, distanceMeters: position ? distanceMeters(position, location.coords) : null, radiusMeters };
     }
     if (!position) return { withinRange: false, distanceMeters: null, radiusMeters };
     const meters = distanceMeters(position, location.coords);
     return { withinRange: meters <= radiusMeters, distanceMeters: meters, radiusMeters };
-  }, [position, location, radiusMeters]);
+  }, [bypass, position, location, radiusMeters]);
 }

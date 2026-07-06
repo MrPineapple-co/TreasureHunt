@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { AdminGate } from '@/components/AdminGate';
 import { huntRoute, locations, puzzles } from '@/data/route.config';
 import { useProgressStore } from '@/store/progressStore';
 import { getDevBypassGeofence, setDevBypassGeofence } from '@/lib/devFlags';
@@ -25,14 +26,19 @@ function DevButton({ onClick, children }: { onClick: () => void; children: React
 }
 
 /**
- * Dev-only screen — never shown in a production build (guarded by
- * import.meta.env.DEV, which Vite strips along with this whole route at
- * build time). Progress is server-owned now, so "solve all" submits real
- * answers for whatever the server says is the team's current stop (one at
- * a time, in the team's own random order) rather than looping the config
+ * Test/organizer screen — not linked from anywhere in the player-facing UI,
+ * gated behind the same ADMIN_KEY as /monitor so only the organizer can reach
+ * it in production (e.g. to run one stop end-to-end via the geofence bypass
+ * without being on-site). Progress is server-owned, so "solve all" submits
+ * real answers for whatever the server says is the team's current stop (one
+ * at a time, in the team's own random order) rather than looping the config
  * in file order.
  */
 export function DevScreen() {
+  return <AdminGate title="Dev Test Mode">{() => <DevPanel />}</AdminGate>;
+}
+
+function DevPanel() {
   const navigate = useNavigate();
   const progress = useProgressStore();
   const [bypassGeofence, setBypassGeofence] = useState(getDevBypassGeofence());

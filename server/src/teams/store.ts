@@ -200,6 +200,19 @@ export function submitFinale(teamId: string, playerId: string): TeamState {
   return next;
 }
 
+export function deleteTeam(teamId: string): void {
+  getTeamRow(teamId); // 404s if it doesn't exist
+  db.prepare('DELETE FROM players WHERE team_id = ?').run(teamId);
+  db.prepare('DELETE FROM teams WHERE id = ?').run(teamId);
+  broadcastLeaderboard();
+}
+
+export function deleteAllTeams(): void {
+  db.prepare('DELETE FROM players').run();
+  db.prepare('DELETE FROM teams').run();
+  broadcastLeaderboard();
+}
+
 export function updateLocation(teamId: string, playerId: string, lat: number, lng: number): TeamState {
   requirePlayerOnTeam(teamId, playerId);
   db.prepare('UPDATE teams SET last_lat = ?, last_lng = ?, last_location_at = ? WHERE id = ?').run(
