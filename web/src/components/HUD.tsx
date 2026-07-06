@@ -1,7 +1,10 @@
+import { useState } from 'react';
 import { motion } from 'framer-motion';
 
 interface HUDProps {
   targetName?: string;
+  teamName?: string | null;
+  passcode?: string | null;
   tilesClean: number;
   tilesTotal: number;
   lettersCollected: number;
@@ -11,7 +14,30 @@ interface HUDProps {
 }
 
 /** Floating top chrome: current target + a tap-through peek at both trackers. Dumb/presentational. */
-export function HUD({ targetName, tilesClean, tilesTotal, lettersCollected, lettersTotal, onOpenMosaic, onOpenElixir }: HUDProps) {
+export function HUD({
+  targetName,
+  teamName,
+  passcode,
+  tilesClean,
+  tilesTotal,
+  lettersCollected,
+  lettersTotal,
+  onOpenMosaic,
+  onOpenElixir,
+}: HUDProps) {
+  const [copied, setCopied] = useState(false);
+
+  async function handleCopyInvite() {
+    if (!teamName || !passcode) return;
+    try {
+      await navigator.clipboard.writeText(`${teamName} · ${passcode}`);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // Clipboard access can be denied — the text is already visible on screen either way.
+    }
+  }
+
   return (
     <motion.div
       initial={{ y: -24, opacity: 0 }}
@@ -22,6 +48,19 @@ export function HUD({ targetName, tilesClean, tilesTotal, lettersCollected, lett
       <div className="glass-panel rounded-md px-4 py-2 shadow-card">
         <p className="text-xs uppercase tracking-widest text-ink-500">Target</p>
         <p className="font-display text-lg leading-tight text-ink-900">{targetName ?? 'The hunt is complete'}</p>
+        {teamName && passcode && (
+          <button
+            onClick={handleCopyInvite}
+            className="mt-1.5 block text-left text-[10px] uppercase tracking-widest text-ink-500"
+            aria-label="Copy team name and passcode to invite others"
+          >
+            {copied ? 'Copied!' : (
+              <>
+                Invite: <span className="text-ink-700">{teamName} · {passcode}</span>
+              </>
+            )}
+          </button>
+        )}
       </div>
 
       <div className="flex gap-2">

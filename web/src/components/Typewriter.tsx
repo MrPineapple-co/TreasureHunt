@@ -31,6 +31,10 @@ export function Typewriter({
   const reduced = prefersReducedMotion();
   const [visibleChars, setVisibleChars] = useState<number[]>(() => lines.map(() => 0));
   const doneFiredRef = useRef(false);
+  // Callers often pass an inline array literal (e.g. lines={[location.blurb]}), which gets a
+  // new identity on every render even when the content hasn't changed. Keying the effect off
+  // the actual text instead of the array reference stops it from restarting mid-type.
+  const linesSignature = lines.join('\n');
 
   useEffect(() => {
     doneFiredRef.current = false;
@@ -82,7 +86,7 @@ export function Typewriter({
     };
     // Re-run only when the content or an external skip/motion preference changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [lines, skip, reduced]);
+  }, [linesSignature, skip, reduced]);
 
   return (
     <div className={className}>

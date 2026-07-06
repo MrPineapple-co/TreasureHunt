@@ -10,6 +10,8 @@ interface ProgressStore {
   playerId: string | null;
   playerName: string | null;
   teamName: string | null;
+  /** Plaintext passcode this device used to create/join — shown to invite teammates. Not derivable from server state (only a hash is stored server-side). */
+  passcode: string | null;
   sealId: string | null;
   currentStopId: string | null;
   solvedLocationIds: string[];
@@ -32,6 +34,7 @@ const emptyState = {
   playerId: null as string | null,
   playerName: null as string | null,
   teamName: null as string | null,
+  passcode: null as string | null,
   sealId: null as string | null,
   currentStopId: null as string | null,
   solvedLocationIds: [] as string[],
@@ -81,7 +84,7 @@ export const useProgressStore = create<ProgressStore>((set, get) => {
       }
       try {
         const state = await teamApi.getState(identity.teamId, identity.playerId);
-        set({ playerId: identity.playerId, playerName: identity.playerName });
+        set({ playerId: identity.playerId, playerName: identity.playerName, passcode: identity.passcode });
         applyState(state);
         startStream(identity.teamId, identity.playerId, applyState);
       } catch {
@@ -93,8 +96,8 @@ export const useProgressStore = create<ProgressStore>((set, get) => {
     createTeam: async (teamName, passcode, sealId, playerName) => {
       try {
         const { playerId, state } = await teamApi.createTeam(teamName, passcode, sealId, playerName);
-        await identityStore.save({ teamId: state.teamId, playerId, playerName });
-        set({ playerId, playerName });
+        await identityStore.save({ teamId: state.teamId, playerId, playerName, passcode });
+        set({ playerId, playerName, passcode });
         applyState(state);
         startStream(state.teamId, playerId, applyState);
         return { ok: true };
@@ -106,8 +109,8 @@ export const useProgressStore = create<ProgressStore>((set, get) => {
     joinTeam: async (teamName, passcode, playerName) => {
       try {
         const { playerId, state } = await teamApi.joinTeam(teamName, passcode, playerName);
-        await identityStore.save({ teamId: state.teamId, playerId, playerName });
-        set({ playerId, playerName });
+        await identityStore.save({ teamId: state.teamId, playerId, playerName, passcode });
+        set({ playerId, playerName, passcode });
         applyState(state);
         startStream(state.teamId, playerId, applyState);
         return { ok: true };

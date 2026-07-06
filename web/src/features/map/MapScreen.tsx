@@ -23,7 +23,8 @@ const TOTAL_LETTERS = 6;
 
 export function MapScreen() {
   const navigate = useNavigate();
-  const { teamId, sealId, currentStopId, solvedLocationIds, cleanTileIndexes, collectedLetterIndexes } = useProgressStore();
+  const { teamId, teamName, passcode, sealId, currentStopId, solvedLocationIds, cleanTileIndexes, collectedLetterIndexes } =
+    useProgressStore();
   const [selected, setSelected] = useState<Location | null>(null);
   const [navigatingTo, setNavigatingTo] = useState<Location | null>(null);
   const playerPosition = usePlayerLocation();
@@ -85,6 +86,8 @@ export function MapScreen() {
 
       <HUD
         targetName={target?.name}
+        teamName={teamName}
+        passcode={passcode}
         tilesClean={cleanTileIndexes.length}
         tilesTotal={TOTAL_TILES}
         lettersCollected={collectedLetterIndexes.length}

@@ -5,6 +5,8 @@ export interface Identity {
   teamId: string;
   playerId: string;
   playerName: string;
+  /** Plaintext 4-digit passcode, kept only on-device so this player can show it to invite others — the server only ever stores/receives it hashed after this point. */
+  passcode: string;
 }
 
 const STORAGE_KEY = 'burning-truth/identity';
