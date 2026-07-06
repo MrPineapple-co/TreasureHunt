@@ -63,9 +63,25 @@ export function ScrapbookScreen() {
 
       <main className="z-10 flex flex-1 flex-col items-center justify-center gap-4 px-6 pb-28">
         {entries.length === 0 ? (
-          <p className="max-w-xs text-center text-sm italic text-ink-500">
-            No photos yet. Solving certain stops offers a chance to add one — look for the camera prompt.
-          </p>
+          <div className="flex flex-col items-center gap-3 text-center">
+            <svg
+              viewBox="0 0 24 24"
+              width={40}
+              height={40}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="text-ink-400/50"
+            >
+              <path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z" />
+              <circle cx="12" cy="13" r="3.2" />
+            </svg>
+            <p className="max-w-xs text-sm italic text-ink-500">
+              Nothing here yet. Solving certain stops offers a quiet chance to add one — look for the camera prompt.
+            </p>
+          </div>
         ) : (
           <>
             <AnimatePresence mode="wait">

@@ -4,6 +4,7 @@ import { AnimatePresence } from 'framer-motion';
 import { HUD } from '@/components/HUD';
 import { Texture } from '@/components/Texture';
 import { Dock } from '@/components/Dock';
+import { FeatureCoachMarks } from '@/components/FeatureCoachMarks';
 import { useProgressStore } from '@/store/progressStore';
 import { getLocation, getRestoredLocations } from '@/lib/routeHelpers';
 import type { Location } from '@/data/route.config';
@@ -106,6 +107,7 @@ export function MapScreen() {
 
       {/* Hidden while the sheet or nav panel occupy the same bottom-of-screen real estate. */}
       {!selected && !navigatingTo && <Dock />}
+      {!selected && !navigatingTo && <FeatureCoachMarks />}
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { getLocation } from '@/lib/routeHelpers';
-import { huntRoute, puzzles } from '@/data/route.config';
+import { puzzles } from '@/data/route.config';
 import { isCorrectAnswer } from '@/lib/answer';
 import { formatDistance } from '@/lib/geo';
 import { haptics } from '@/lib/haptics';
@@ -18,6 +18,8 @@ import { AnswerForm } from './types/shared/AnswerForm';
 import { useGeofence } from './useGeofence';
 import { PhotoCapture } from '@/features/scrapbook/PhotoCapture';
 import { scrapbookStore } from '@/services/scrapbookStore';
+import { Mosaic } from '@/features/tracker/Mosaic';
+import { Elixir } from '@/features/tracker/Elixir';
 
 /** Puzzle grain washes out fine image detail — keep it only for puzzles with no picture to read. */
 const IMAGE_PUZZLE_TYPES = new Set(['jigsaw', 'photo', 'tapImage', 'emblemOrder', 'observe']);
@@ -29,6 +31,8 @@ export function PuzzleHost() {
   const navigate = useNavigate();
   const submitAnswer = useProgressStore((s) => s.submitAnswer);
   const playerId = useProgressStore((s) => s.playerId);
+  const cleanTileIndexes = useProgressStore((s) => s.cleanTileIndexes);
+  const collectedLetterIndexes = useProgressStore((s) => s.collectedLetterIndexes);
 
   const [stage, setStage] = useState<Stage>('puzzle');
   const [mainValue, setMainValue] = useState<string | null>(null);
@@ -39,6 +43,10 @@ export function PuzzleHost() {
   const [photoSaved, setPhotoSaved] = useState(false);
   const [storySkip, setStorySkip] = useState(false);
   const [showReward, setShowReward] = useState(false);
+  // Snapshot of tile/letter state right before this solve — lets the reveal
+  // animate only the one piece/letter that just changed, not the whole board.
+  const [preSolveTiles, setPreSolveTiles] = useState<number[] | null>(null);
+  const [preSolveLetters, setPreSolveLetters] = useState<number[] | null>(null);
 
   const location = locationId ? getLocation(locationId) : undefined;
   const puzzle = location ? puzzles.find((p) => p.id === location.puzzleId) : undefined;
@@ -73,9 +81,12 @@ export function PuzzleHost() {
     if (submitting) return; // guards against a double-tap (or slow-connection double-submit) re-sending after a real success
     setSubmitting(true);
     setError(null);
+    const { cleanTileIndexes: tilesBefore, collectedLetterIndexes: lettersBefore } = useProgressStore.getState();
     try {
       const result = await submitAnswer(location!.id, main, followUp);
       if (result.ok) {
+        setPreSolveTiles(tilesBefore);
+        setPreSolveLetters(lettersBefore);
         haptics.unlock();
         playUnlockChime();
         if (location!.reward && location!.reward.showOn !== 'arrival') {
@@ -245,10 +256,15 @@ export function PuzzleHost() {
               transition={{ type: 'spring', stiffness: 220, damping: 14 }}
             />
             <h2 className="text-gold-shine-dark font-display text-3xl">Restored</h2>
-            {location.letterIndex !== undefined && (
-              <p className="font-display text-xl text-gold-300">
-                Letter earned: <span className="tracking-widest">{huntRoute.finalAnswer[location.letterIndex]}</span>
-              </p>
+
+            {preSolveTiles && location.tileIndex >= 0 && (
+              <div className="w-full max-w-[220px]">
+                <Mosaic cleanTileIndexes={cleanTileIndexes} previousCleanTileIndexes={preSolveTiles} />
+              </div>
+            )}
+
+            {location.letterIndex !== undefined && preSolveLetters && (
+              <Elixir collectedLetterIndexes={collectedLetterIndexes} previousLetterIndexes={preSolveLetters} />
             )}
 
             {location.reward && location.reward.showOn !== 'arrival' && showReward && (

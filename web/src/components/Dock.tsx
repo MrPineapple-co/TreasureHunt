@@ -1,5 +1,6 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { useProgressStore } from '@/store/progressStore';
 
 function ScrollIcon({ active }: { active: boolean }) {
   return (
@@ -51,17 +52,24 @@ function RibbonIcon({ active }: { active: boolean }) {
 }
 
 const ITEMS = [
-  { path: '/journal', label: 'Clues', Icon: ScrollIcon },
-  { path: '/map', label: 'Map', Icon: CompassIcon },
-  { path: '/tracker/mosaic', label: 'Painting', Icon: PaintingIcon },
-  { path: '/scrapbook', label: 'Scrapbook', Icon: CameraIcon },
-  { path: '/leaderboard', label: 'Ranks', Icon: RibbonIcon },
+  { path: '/journal', label: 'Clues', Icon: ScrollIcon, revealed: false },
+  { path: '/map', label: 'Map', Icon: CompassIcon, revealed: true },
+  { path: '/tracker/mosaic', label: 'Painting', Icon: PaintingIcon, revealed: false },
+  { path: '/scrapbook', label: 'Scrapbook', Icon: CameraIcon, revealed: true },
+  { path: '/leaderboard', label: 'Ranks', Icon: RibbonIcon, revealed: false },
 ] as const;
 
-/** Floating bottom dock for hopping between the map, the clue journal, and the restoration painting. */
+/**
+ * Floating bottom dock for hopping between the map, the clue journal, and
+ * the restoration painting. Bare on first run — the Journal, Painting and
+ * Ranks tabs stay hidden until the team has solved at least one stop, per
+ * the progressive-disclosure pass (see FeatureCoachMarks).
+ */
 export function Dock() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
+  const unlocked = useProgressStore((s) => s.solvedLocationIds.length > 0);
+  const items = ITEMS.filter((item) => item.revealed || unlocked);
 
   return (
     <motion.nav
@@ -70,7 +78,7 @@ export function Dock() {
       transition={{ type: 'spring', stiffness: 260, damping: 26, delay: 0.15 }}
       className="glass-panel safe-bottom fixed inset-x-3 bottom-3 z-30 flex justify-around rounded-md px-2 py-2 shadow-raised"
     >
-      {ITEMS.map(({ path, label, Icon }) => {
+      {items.map(({ path, label, Icon }) => {
         const active = pathname === path;
         return (
           <button
