@@ -42,7 +42,7 @@
 
 export type LatLng = { lat: number; lng: number };
 
-export type PuzzleType = 'jigsaw' | 't9' | 'photo' | 'observe' | 'tapImage' | 'clock' | 'stub';
+export type PuzzleType = 'jigsaw' | 't9' | 'photo' | 'observe' | 'tapImage' | 'clock' | 'emblemOrder' | 'stub';
 
 export interface Puzzle {
   id: string;
@@ -84,6 +84,13 @@ export interface Location {
   scrapbookStep?: {
     prompt: string;
   };
+  /** One-time themed reward card (a "ticket"). Defaults to showing on solve; 'arrival' shows it the moment the stop opens instead. */
+  reward?: {
+    title: string;
+    body: string;
+    image?: string;
+    showOn?: 'arrival' | 'solve';
+  };
 }
 
 export interface HuntRoute {
@@ -105,7 +112,7 @@ export const puzzles: Puzzle[] = [
     type: 'jigsaw',
     prompt: 'The vestry window shows Peter, Stephen and Paul, shattered in the fire. Piece it back together, brass by brass.',
     data: {
-      image: '/assets/puzzles/ChurchPuzzle.jpg', // TODO: OWNER — confirm this is the edited version with St Paul's sword removed
+      image: '/assets/puzzles/ChurchPuzzle.jpg', // Owner-supplied: the window with St Paul's sword removed
       gridSize: 3,
     },
     answer: 'reassembled',
@@ -115,10 +122,11 @@ export const puzzles: Puzzle[] = [
       'Nearly there — check the two tiles in the bottom row, they\'re swapped.',
     ],
     // The jigsaw itself isn't the real gate (it auto-completes once reassembled) —
-    // this on-site-only detail is: the restored window is missing something.
-    // Add the picture above there solved one, so that we can do a spot the difference and ask what St Paul is holding.
+    // this on-site-only detail is a spot-the-difference: PuzzleHost shows this
+    // same restored image beside the question so players can compare it
+    // against the real window in front of them.
     followUpQuestion: {
-      prompt: 'Now that it\'s whole again — what is missing from this window?',
+      prompt: 'You\'ve rebuilt the window — but the fire left something out. Compare it to the real one in front of you. What is missing from St Paul\'s hand?',
       answer: 'sword',
     },
   },
@@ -126,7 +134,9 @@ export const puzzles: Puzzle[] = [
     id: 'station-puzzle',
     type: 'observe',
     prompt: 'The longest bench in England has watched every arrival since 1876. How many iron handles run along its back?',
-    data: {},
+    data: {
+      referenceImage: '/assets/puzzles/TrainStationBenchPuzzle.jpg',
+    },
     answer: '32',
     hints: [
       'Walk the full length of the bench and count the ironwork brackets underneath the seat back, not just the visible ends.',
@@ -156,10 +166,10 @@ export const puzzles: Puzzle[] = [
   {
     id: 'mural-puzzle',
     type: 'tapImage',
-    prompt: 'Find this man in the mural; read the key on the right for his number and name.',
+    prompt: 'Find him among the town\'s benefactors; read the key on the right for his number and name.',
     data: {
-      image: '/assets/puzzles/woodall.jpg', // TODO: OWNER — real photo of the mural + its key
-      hitRegion: { x: 0.3, y: 0.15, width: 0.4, height: 0.5 }, // TODO: OWNER — re-check once the real photo is in
+      image: '/assets/puzzles/Woodall Potrait.png', // Owner-supplied cutout portrait — TODO: OWNER the full mural + numbered key photo would replace this
+      hitRegion: { x: 0.04, y: 0.02, width: 0.55, height: 0.85 }, // TODO: OWNER — recalibrate once the full mural photo is in
     },
     // The number is the real (un-googleable) gate — it can only be read off
     // the key on-site. The name is collected too, compared leniently.
@@ -205,17 +215,24 @@ export const puzzles: Puzzle[] = [
   },
   {
     id: 'hotel-puzzle',
-    type: 'photo',
-    prompt: 'The hotel\'s flag emblems are missing something. How many lions are carved across them in total?',
+    type: 'emblemOrder',
+    prompt: 'Arrange the three crests in the order they hang above the stair. Then count the lions on the England crest.',
     data: {
-      // TODO: OWNER — photo of the emblem(s) with the lions edited out, as shown in-app
-      referenceImage: '/assets/puzzles/hotel-emblem.jpg',
+      emblems: [
+        { id: 'england', label: 'England', image: '/assets/puzzles/01(England No Lion).png' },
+        { id: 'viking', label: 'Viking', image: '/assets/puzzles/02 (Viking).jpg' },
+        { id: 'crown', label: 'Crown', image: '/assets/puzzles/03 (Crown).jpg' },
+      ],
+      correctOrder: ['england', 'viking', 'crown'], // TODO: OWNER — confirm the real left-to-right order above the stair
+      lionCount: '5',
+      englandNoLionsImage: '/assets/puzzles/01(England No Lion).png',
+      englandLionsImage: '/assets/puzzles/04 (England Lions).jpg',
     },
-    answer: '5', // TODO: OWNER — the true lion count, once confirmed on-site
+    answer: '5',
     hints: [
-      'Look up — the emblems run along the building\'s facade and over the entrance.',
-      'Count carefully, there\'s more than one emblem.',
-      'Add up every lion across every emblem you can see from the street.',
+      'Look up — the three crests hang in a row above the staircase.',
+      'The England crest is the one with a red cross on white.',
+      'Count every lion across the cross — there are five.',
     ],
   },
   {
@@ -281,6 +298,11 @@ export const locations: Location[] = [
     puzzleId: 'mural-puzzle',
     tileIndex: 3,
     letterIndex: 3, // 'X'
+    reward: {
+      title: 'Central Tramway',
+      body: 'One ascent. Take the cliff tram up — save your legs.',
+      image: '/assets/puzzles/TramTicket.png',
+    },
   },
   {
     id: 'timpson',
@@ -324,6 +346,12 @@ export const locations: Location[] = [
     puzzleId: 'gallery-puzzle',
     tileIndex: 7,
     scrapbookStep: { prompt: 'Photograph "Sic transit gloria mundi" now that you know its name.' },
+    reward: {
+      title: 'Gallery Admission',
+      body: 'One entry. They\'re expecting you.',
+      image: '/assets/puzzles/GalleryEntry.png',
+      showOn: 'arrival',
+    },
   },
   {
     id: 'spa',

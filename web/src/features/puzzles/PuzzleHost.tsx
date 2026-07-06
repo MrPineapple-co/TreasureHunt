@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { getLocation } from '@/lib/routeHelpers';
@@ -11,6 +11,8 @@ import { useProgressStore } from '@/store/progressStore';
 import { Button } from '@/components/Button';
 import { Texture } from '@/components/Texture';
 import { Typewriter } from '@/components/Typewriter';
+import { RewardCard } from '@/components/RewardCard';
+import { hasSeen, markSeen } from '@/lib/seenFlags';
 import { puzzleRegistry } from './registry';
 import { AnswerForm } from './types/shared/AnswerForm';
 import { useGeofence } from './useGeofence';
@@ -18,7 +20,7 @@ import { PhotoCapture } from '@/features/scrapbook/PhotoCapture';
 import { scrapbookStore } from '@/services/scrapbookStore';
 
 /** Puzzle grain washes out fine image detail — keep it only for puzzles with no picture to read. */
-const IMAGE_PUZZLE_TYPES = new Set(['jigsaw', 'photo', 'tapImage']);
+const IMAGE_PUZZLE_TYPES = new Set(['jigsaw', 'photo', 'tapImage', 'emblemOrder', 'observe']);
 
 type Stage = 'puzzle' | 'followUp' | 'done';
 
@@ -36,10 +38,20 @@ export function PuzzleHost() {
   const [submitting, setSubmitting] = useState(false);
   const [photoSaved, setPhotoSaved] = useState(false);
   const [storySkip, setStorySkip] = useState(false);
+  const [showReward, setShowReward] = useState(false);
 
   const location = locationId ? getLocation(locationId) : undefined;
   const puzzle = location ? puzzles.find((p) => p.id === location.puzzleId) : undefined;
   const geofence = useGeofence(location);
+
+  useEffect(() => {
+    if (!location?.reward || location.reward.showOn !== 'arrival' || !geofence.withinRange) return;
+    const key = `reward-${location.id}`;
+    if (hasSeen(key)) return;
+    markSeen(key);
+    setShowReward(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location?.id, geofence.withinRange]);
 
   if (!location || !puzzle) {
     return (
@@ -66,6 +78,13 @@ export function PuzzleHost() {
       if (result.ok) {
         haptics.unlock();
         playUnlockChime();
+        if (location!.reward && location!.reward.showOn !== 'arrival') {
+          const key = `reward-${location!.id}`;
+          if (!hasSeen(key)) {
+            markSeen(key);
+            setShowReward(true);
+          }
+        }
         setStage('done');
       } else {
         setError(result.error);
@@ -149,6 +168,9 @@ export function PuzzleHost() {
           <>
             {stage === 'puzzle' && (
               <>
+                {location.reward?.showOn === 'arrival' && showReward && (
+                  <RewardCard title={location.reward.title} body={location.reward.body} image={location.reward.image} />
+                )}
                 <div onClick={() => setStorySkip(true)}>
                   <Typewriter
                     key={location.id}
@@ -165,6 +187,13 @@ export function PuzzleHost() {
 
             {stage === 'followUp' && (
               <>
+                {puzzle.type === 'jigsaw' && typeof puzzle.data.image === 'string' && (
+                  <img
+                    src={puzzle.data.image}
+                    alt="Restored"
+                    className="mx-auto h-48 rounded-md object-cover shadow-card"
+                  />
+                )}
                 <p className="text-center text-lg italic text-ink-700">{puzzle.followUpQuestion!.prompt}</p>
                 <AnswerForm onSubmit={handleFollowUpSubmit} disabled={submitting} />
               </>
@@ -220,6 +249,10 @@ export function PuzzleHost() {
               <p className="font-display text-xl text-gold-300">
                 Letter earned: <span className="tracking-widest">{huntRoute.finalAnswer[location.letterIndex]}</span>
               </p>
+            )}
+
+            {location.reward && location.reward.showOn !== 'arrival' && showReward && (
+              <RewardCard title={location.reward.title} body={location.reward.body} image={location.reward.image} />
             )}
 
             {location.scrapbookStep && !photoSaved && (

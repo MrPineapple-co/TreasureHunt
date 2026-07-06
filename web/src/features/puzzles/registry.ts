@@ -6,6 +6,7 @@ import { Photo } from './types/photo/Photo';
 import { Observe } from './types/observe/Observe';
 import { TapImage } from './types/tapImage/TapImage';
 import { Clock } from './types/clock/Clock';
+import { EmblemOrder } from './types/emblemOrder/EmblemOrder';
 import { Stub } from './types/stub/Stub';
 
 export interface PuzzleComponentProps {
@@ -22,5 +23,6 @@ export const puzzleRegistry: Record<PuzzleType, ComponentType<PuzzleComponentPro
   observe: Observe,
   tapImage: TapImage,
   clock: Clock,
+  emblemOrder: EmblemOrder,
   stub: Stub,
 };

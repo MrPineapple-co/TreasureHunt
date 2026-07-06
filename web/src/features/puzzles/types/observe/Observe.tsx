@@ -1,7 +1,16 @@
 import { AnswerForm } from '../shared/AnswerForm';
 import type { PuzzleComponentProps } from '../../registry';
 
-/** "Look around and tell us what you see" — generic observation puzzle, text-answer for pre-beta. */
-export function Observe({ onSubmit }: PuzzleComponentProps) {
-  return <AnswerForm onSubmit={onSubmit} placeholder="What do you observe?" />;
+/** "Look around and tell us what you see" — optionally shows a reference photo of the thing to count/read. */
+export function Observe({ puzzle, onSubmit }: PuzzleComponentProps) {
+  const referenceImage = puzzle.data.referenceImage as string | undefined;
+
+  return (
+    <div className="space-y-4">
+      {referenceImage && (
+        <img src={referenceImage} alt="Reference" className="mx-auto h-48 rounded-md object-cover shadow-card" />
+      )}
+      <AnswerForm onSubmit={onSubmit} placeholder="What do you observe?" />
+    </div>
+  );
 }
