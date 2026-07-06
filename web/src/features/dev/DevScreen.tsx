@@ -49,6 +49,16 @@ function DevPanel() {
     setBypassGeofence(next);
   }
 
+  const [joining, setJoining] = useState(false);
+  async function joinDevTeam() {
+    const name = prompt('Your name for testing:', 'Tester') ?? '';
+    if (!name.trim()) return;
+    setJoining(true);
+    const result = await useProgressStore.getState().joinTeam('Dev Team', '0000', name);
+    setJoining(false);
+    if (!result.ok) alert(`Could not join Dev Team: ${result.error}. Ask the organizer to create it from /monitor first.`);
+  }
+
   async function solveCurrentStop() {
     const { currentStopId, submitAnswer } = useProgressStore.getState();
     if (!currentStopId || currentStopId === 'spa') return false;
@@ -78,15 +88,19 @@ function DevPanel() {
       </div>
 
       {!progress.teamId && (
-        <p className="mb-4 rounded-md border border-ink-400/30 bg-parchment-50 p-3 text-sm text-ink-600">
-          No team yet — create or join one from onboarding first.
-        </p>
+        <div className="mb-4 rounded-md border border-ink-400/30 bg-parchment-50 p-3 text-sm text-ink-600">
+          <p className="mb-2">
+            No team yet. Dev Team is hidden from onboarding's join list on purpose — join it directly here instead.
+          </p>
+          <DevButton onClick={joinDevTeam}>{joining ? 'Joining…' : 'Join Dev Team'}</DevButton>
+        </div>
       )}
 
       <section className="mb-6 space-y-2 rounded-md border border-ink-400/30 bg-parchment-50 p-3">
         <h2 className="font-display text-lg text-ink-900">Quick actions</h2>
         <div className="flex flex-wrap gap-2">
           <DevButton onClick={() => progress.reset()}>Forget this device's team (local only)</DevButton>
+          <DevButton onClick={joinDevTeam}>{joining ? 'Joining…' : 'Join Dev Team'}</DevButton>
           <DevButton onClick={fillEverythingButFinale}>Solve current stop repeatedly (ready for finale)</DevButton>
           <DevButton onClick={toggleBypassGeofence}>
             {bypassGeofence ? 'Geofence bypass: ON' : 'Geofence bypass: off'}
