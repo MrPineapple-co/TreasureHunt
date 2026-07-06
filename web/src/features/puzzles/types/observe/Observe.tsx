@@ -8,7 +8,7 @@ export function Observe({ puzzle, onSubmit }: PuzzleComponentProps) {
   return (
     <div className="space-y-4">
       {referenceImage && (
-        <img src={referenceImage} alt="Reference" className="mx-auto h-48 rounded-md object-cover shadow-card" />
+        <img src={referenceImage} alt="Reference" className="mx-auto w-full max-w-sm rounded-md object-contain shadow-card" />
       )}
       <AnswerForm onSubmit={onSubmit} placeholder="What do you observe?" />
     </div>

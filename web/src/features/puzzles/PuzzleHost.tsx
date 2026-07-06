@@ -202,7 +202,7 @@ export function PuzzleHost() {
                   <img
                     src={puzzle.data.image}
                     alt="Restored"
-                    className="mx-auto h-48 rounded-md object-cover shadow-card"
+                    className="mx-auto w-full max-w-md rounded-md object-contain shadow-card"
                   />
                 )}
                 <p className="text-center text-lg italic text-ink-700">{puzzle.followUpQuestion!.prompt}</p>

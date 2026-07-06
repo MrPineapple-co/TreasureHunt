@@ -24,6 +24,8 @@ export function T9({ onSubmit }: PuzzleComponentProps) {
 
   return (
     <div className="space-y-6">
+      <img src="/assets/puzzles/Phonebooths.png" alt="" className="mx-auto h-20 w-auto object-contain" />
+
       <div className="flex min-h-[2.75rem] flex-wrap justify-center gap-1.5 border-b-2 border-ink-400/30 pb-3">
         {letters.length === 0 && <p className="text-sm text-ink-400">Spell out what the dial pad gave you.</p>}
         {letters.map((letter, i) => (

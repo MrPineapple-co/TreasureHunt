@@ -19,8 +19,8 @@ export function TapImage({ puzzle, onSubmit }: PuzzleComponentProps) {
   return (
     <div className="space-y-4">
       {image && (
-        <div className="relative overflow-hidden rounded-md shadow-card">
-          <img src={image} alt="" className="w-full" />
+        <div className="relative mx-auto w-fit overflow-hidden rounded-md shadow-card">
+          <img src={image} alt="" className="max-h-64 w-auto object-contain" />
           {hitRegion && !tapped && (
             <motion.button
               type="button"

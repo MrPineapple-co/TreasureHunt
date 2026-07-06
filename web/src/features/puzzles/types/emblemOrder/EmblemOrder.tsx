@@ -95,7 +95,7 @@ export function EmblemOrder({ puzzle, onSubmit }: PuzzleComponentProps) {
   if (!ordered) {
     return (
       <div className="space-y-3">
-        <div className="flex justify-center gap-3">
+        <div className="flex justify-center gap-2">
           {order.map((id) => {
             const emblem = byId(id);
             return (
@@ -105,7 +105,7 @@ export function EmblemOrder({ puzzle, onSubmit }: PuzzleComponentProps) {
                 onClick={() => handleTap(id)}
                 layout
                 transition={{ type: 'spring', stiffness: 400, damping: 32 }}
-                className="w-24 overflow-hidden rounded-md shadow-card"
+                className="w-[30%] max-w-[130px] flex-shrink-0 overflow-hidden rounded-md shadow-card"
                 style={{ outline: selected === id ? '3px solid #d4af5a' : 'none', outlineOffset: -3 }}
               >
                 <img src={emblem.image} alt={emblem.label} className="aspect-square w-full object-cover" />
@@ -124,7 +124,7 @@ export function EmblemOrder({ puzzle, onSubmit }: PuzzleComponentProps) {
 
   return (
     <div className="space-y-4 text-center">
-      <div className="relative mx-auto h-40 w-40 overflow-hidden rounded-md shadow-card">
+      <div className="relative mx-auto h-56 w-56 max-w-full overflow-hidden rounded-md shadow-card">
         <img src={englandNoLionsImage} alt="England crest" className="absolute inset-0 h-full w-full object-cover" />
         <motion.img
           src={englandLionsImage}
