@@ -47,6 +47,7 @@ function rowToState(row: TeamRow): TeamState {
       row.last_lat !== null && row.last_lng !== null && row.last_location_at
         ? { lat: row.last_lat, lng: row.last_lng, at: row.last_location_at }
         : null,
+    isDev: Boolean(row.is_dev),
   };
 }
 
@@ -73,7 +74,7 @@ function insertPlayer(teamId: string, name: string): string {
   return id;
 }
 
-export function createTeam(name: string, passcode: string, sealId: string, playerName: string) {
+export function createTeam(name: string, passcode: string, sealId: string, playerName: string, isDev = false) {
   const trimmedName = name.trim();
   if (trimmedName.length < 2) throw new TeamError('Team name too short', 400);
   if (!/^\d{4}$/.test(passcode)) throw new TeamError('Passcode must be 4 digits', 400);
@@ -84,13 +85,26 @@ export function createTeam(name: string, passcode: string, sealId: string, playe
   const id = randomUUID();
   const fieldOrder = shuffle(FIELD_STOP_IDS);
   db.prepare(
-    `INSERT INTO teams (id, name, seal_id, passcode_hash, field_order, started_at)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-  ).run(id, trimmedName, sealId, hashPasscode(passcode), JSON.stringify(fieldOrder), new Date().toISOString());
+    `INSERT INTO teams (id, name, seal_id, passcode_hash, field_order, started_at, is_dev)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  ).run(id, trimmedName, sealId, hashPasscode(passcode), JSON.stringify(fieldOrder), new Date().toISOString(), isDev ? 1 : 0);
 
   const playerId = insertPlayer(id, playerName);
   broadcastLeaderboard();
   return { playerId, state: rowToState(getTeamRow(id)) };
+}
+
+const DEV_TEAM_NAME = 'Dev Team';
+const DEV_TEAM_PASSCODE = '0000';
+
+/** Creates the hidden dev team if it doesn't already exist (idempotent), or returns its current state. */
+export function createDevTeam(): { created: boolean; passcode: string | null; state: TeamState } {
+  const existing = db.prepare('SELECT * FROM teams WHERE name = ? COLLATE NOCASE').get(DEV_TEAM_NAME) as TeamRow | undefined;
+  if (existing) {
+    return { created: false, passcode: null, state: rowToState(existing) };
+  }
+  const { state } = createTeam(DEV_TEAM_NAME, DEV_TEAM_PASSCODE, 'umber', 'Admin', true);
+  return { created: true, passcode: DEV_TEAM_PASSCODE, state };
 }
 
 export function joinTeam(name: string, passcode: string, playerName: string) {
@@ -113,6 +127,11 @@ export function listTeamStates(): TeamState[] {
 
 export function getLeaderboard(): TeamState[] {
   return rankTeams(listTeamStates(), Date.now());
+}
+
+/** Same ranking, but with dev/test teams stripped out — for the player-facing leaderboard and the join-team picker. */
+export function getPublicLeaderboard(): TeamState[] {
+  return getLeaderboard().filter((t) => !t.isDev);
 }
 
 function broadcastLeaderboard() {
@@ -207,9 +226,10 @@ export function deleteTeam(teamId: string): void {
   broadcastLeaderboard();
 }
 
+/** Deletes every non-dev team (and their players) — the hidden dev team survives so testing setup doesn't need repeating. */
 export function deleteAllTeams(): void {
-  db.prepare('DELETE FROM players').run();
-  db.prepare('DELETE FROM teams').run();
+  db.prepare('DELETE FROM players WHERE team_id IN (SELECT id FROM teams WHERE is_dev = 0)').run();
+  db.prepare('DELETE FROM teams WHERE is_dev = 0').run();
   broadcastLeaderboard();
 }
 

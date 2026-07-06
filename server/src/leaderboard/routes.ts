@@ -1,11 +1,11 @@
 import type { FastifyInstance } from 'fastify';
-import { getLeaderboard } from '../teams/store';
+import { getPublicLeaderboard } from '../teams/store';
 import { subscribeLeaderboard } from '../teams/events';
 
-/** Public — every player can see the leaderboard, no admin key needed. */
+/** Public — every player can see the leaderboard, no admin key needed. Dev/test teams never appear here. */
 export function registerLeaderboardRoutes(app: FastifyInstance) {
   app.get('/api/leaderboard', async (_req, reply) => {
-    reply.send(getLeaderboard());
+    reply.send(getPublicLeaderboard());
   });
 
   app.get('/api/leaderboard/stream', async (req, reply) => {
@@ -15,11 +15,11 @@ export function registerLeaderboardRoutes(app: FastifyInstance) {
       Connection: 'keep-alive',
     });
 
-    const send = (teams: ReturnType<typeof getLeaderboard>) => {
-      reply.raw.write(`data: ${JSON.stringify(teams)}\n\n`);
+    const send = (teams: ReturnType<typeof getPublicLeaderboard>) => {
+      reply.raw.write(`data: ${JSON.stringify(teams.filter((t) => !t.isDev))}\n\n`);
     };
 
-    send(getLeaderboard());
+    send(getPublicLeaderboard());
     const unsubscribe = subscribeLeaderboard(send);
     const heartbeat = setInterval(() => reply.raw.write(': ping\n\n'), 20000);
 

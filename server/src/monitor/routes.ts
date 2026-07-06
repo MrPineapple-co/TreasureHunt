@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { env } from '../env';
-import { TeamError, deleteAllTeams, deleteTeam, getLeaderboard } from '../teams/store';
+import { TeamError, createDevTeam, deleteAllTeams, deleteTeam, getLeaderboard } from '../teams/store';
 import { subscribeLeaderboard } from '../teams/events';
 
 /** Rejects unless the caller presents the configured ADMIN_KEY (header or query) — and refuses everyone if it isn't set at all. */
@@ -36,11 +36,17 @@ export function registerMonitorRoutes(app: FastifyInstance) {
     }
   });
 
-  /** Wipes every team and player — for starting a fresh event. */
+  /** Wipes every non-dev team and player — for starting a fresh event. The hidden dev team survives. */
   app.delete('/api/monitor/teams', async (req, reply) => {
     if (!isAuthorized(req)) return reject(reply);
     deleteAllTeams();
     reply.send({ ok: true });
+  });
+
+  /** Idempotent — creates the hidden "Dev Team" (passcode 0000) if it doesn't exist yet, or returns it. */
+  app.post('/api/monitor/dev-team', async (req, reply) => {
+    if (!isAuthorized(req)) return reject(reply);
+    reply.send(createDevTeam());
   });
 
   app.get('/api/monitor/stream', async (req, reply) => {

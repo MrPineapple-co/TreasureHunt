@@ -61,4 +61,11 @@ export const monitorApi = {
     const res = await fetch('/api/monitor/teams', { method: 'DELETE', headers: { 'x-admin-key': adminKey } });
     if (!res.ok) throw new Error(res.status === 401 ? 'Invalid admin key' : 'Could not clear teams');
   },
+
+  /** Idempotent — creates the hidden dev team if missing, or returns it. `passcode` is only non-null the first time (it can't be recovered once hashed). */
+  async createDevTeam(adminKey: string): Promise<{ created: boolean; passcode: string | null; state: TeamState }> {
+    const res = await fetch('/api/monitor/dev-team', { method: 'POST', headers: { 'x-admin-key': adminKey } });
+    if (!res.ok) throw new Error(res.status === 401 ? 'Invalid admin key' : 'Could not create dev team');
+    return res.json();
+  },
 };

@@ -24,7 +24,8 @@ db.exec(`
     finished_at TEXT,
     last_lat REAL,
     last_lng REAL,
-    last_location_at TEXT
+    last_location_at TEXT,
+    is_dev INTEGER NOT NULL DEFAULT 0
   );
 
   CREATE TABLE IF NOT EXISTS players (
@@ -36,3 +37,10 @@ db.exec(`
 
   CREATE INDEX IF NOT EXISTS idx_players_team ON players(team_id);
 `);
+
+// Migration for DBs created before is_dev existed — CREATE TABLE IF NOT EXISTS above
+// doesn't add columns to an already-existing table.
+const teamsColumns = db.prepare('PRAGMA table_info(teams)').all() as { name: string }[];
+if (!teamsColumns.some((c) => c.name === 'is_dev')) {
+  db.exec('ALTER TABLE teams ADD COLUMN is_dev INTEGER NOT NULL DEFAULT 0');
+}

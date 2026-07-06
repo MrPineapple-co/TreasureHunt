@@ -13,6 +13,7 @@ export interface TeamState {
   startedAt: string;
   finishedAt: string | null;
   lastLocation: { lat: number; lng: number; at: string } | null;
+  isDev: boolean;
 }
 
 export interface AuthedTeam {

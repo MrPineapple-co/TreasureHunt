@@ -14,6 +14,7 @@ export interface TeamRow {
   last_lat: number | null;
   last_lng: number | null;
   last_location_at: string | null;
+  is_dev: number;
 }
 
 export interface PlayerRow {
@@ -37,6 +38,8 @@ export interface TeamState {
   startedAt: string;
   finishedAt: string | null;
   lastLocation: { lat: number; lng: number; at: string } | null;
+  /** Hidden from the public join list/leaderboard and from "Clear all teams" — see createDevTeam. */
+  isDev: boolean;
 }
 
 export interface PlayerDTO {
