@@ -27,7 +27,21 @@ export function T9({ puzzle, onSubmit }: PuzzleComponentProps) {
 
   return (
     <div className="space-y-6">
-      <img src="/assets/puzzles/Phonebooths.png" alt="" className="mx-auto h-20 w-auto object-contain" />
+      <svg
+        viewBox="0 0 24 24"
+        width={48}
+        height={48}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={1.4}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="mx-auto text-ink-700"
+      >
+        <rect x="7" y="2.5" width="10" height="19" rx="1.5" />
+        <path d="M9.5 6h5M9.5 9h5M9.5 12h2M12.8 12h1.7" />
+        <circle cx="12" cy="17.2" r="1.4" />
+      </svg>
 
       {digitGroups.length > 0 && (
         <p className="text-center font-display text-lg tracking-[0.3em] text-ink-700">{digitGroups.join('  ')}</p>

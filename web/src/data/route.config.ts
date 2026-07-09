@@ -282,10 +282,10 @@ export const locations: Location[] = [
   },
   {
     id: 'phone',
-    name: 'The Red Phone Booth',
+    name: 'The Phone Booth',
     blurb:
       'The night before the fire, a man stood in this box and dialled a number he was never meant to have — a private line to the palace. He was trying to warn the prince. Work the dial. See who he was calling.',
-    coords: { lat:54.28039776154972, lng: -0.4056614073431509 },
+    coords: { lat: 54.28078205235435, lng: -0.4046724013415491 },
     puzzleId: 'phone-puzzle',
     tileIndex: 2,
     letterIndex: 2, // 'I' (first of two)
